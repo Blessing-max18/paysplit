@@ -19,6 +19,7 @@ import { AdminService } from './services/admin.service';
 import { ZeptoMailProvider } from './providers/zeptomail.provider';
 import { HePaidProvider } from './providers/hepaid.provider';
 import { DojahProvider } from './providers/dojah.provider';
+import { SandboxKycProvider } from './providers/sandbox-kyc.provider';
 
 export function createContainer() {
   const env = getEnv();
@@ -26,7 +27,9 @@ export function createContainer() {
 
   const emailProvider = new ZeptoMailProvider(env);
   const paymentProvider = new HePaidProvider(env);
-  const verificationProvider = new DojahProvider(env);
+  const verificationProvider = env.SANDBOX_MODE
+    ? new SandboxKycProvider()
+    : new DojahProvider(env);
 
   const audit = new AuditService(prisma);
   const notifications = new NotificationsService(prisma, emailProvider);

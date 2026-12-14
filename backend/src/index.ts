@@ -1,3 +1,4 @@
+import 'dotenv/config';
 import './lib/bigint-json';
 import express from 'express';
 import cors from 'cors';

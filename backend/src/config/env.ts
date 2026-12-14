@@ -18,15 +18,15 @@ const envSchema = z.object({
   HEPAID_BASE_URL: z.string().url().default('https://hepaid-be-dev-14573850302.europe-west1.run.app/v1'),
   HEPAID_WEBHOOK_SECRET: z.string().startsWith('whsec_'),
 
-  DOJAH_APP_ID: z.string().min(5),
-  DOJAH_SECRET_KEY: z.string().min(5),
-  DOJAH_BASE_URL: z.string().url(),
+  DOJAH_APP_ID: z.string().default(''),
+  DOJAH_SECRET_KEY: z.string().default(''),
+  DOJAH_BASE_URL: z.string().url().default('https://sandbox.dojah.io'),
 
   SMTP_HOST: z.string().default('smtp.zeptomail.com'),
   SMTP_PORT: z.coerce.number().default(587),
-  SMTP_USER: z.string().min(1),
-  SMTP_PASS: z.string().min(1),
-  EMAIL_FROM: z.string().email(),
+  SMTP_USER: z.string().default('emailapikey'),
+  SMTP_PASS: z.string().default(''),
+  EMAIL_FROM: z.string().email().default('noreply@talentnation.ai'),
   EMAIL_FROM_NAME: z.string().min(1).default('PaySplit'),
 
   KYC_MIN_FACE_MATCH: z.coerce.number().default(90),
