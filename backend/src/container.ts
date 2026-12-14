@@ -1,0 +1,56 @@
+import { getPrisma } from './lib/prisma';
+import { getEnv } from './config/env';
+
+import { AuditService } from './services/audit.service';
+import { NotificationsService } from './services/notifications.service';
+import { LedgerService } from './services/ledger.service';
+import { AuthService } from './services/auth.service';
+import { AccountsService } from './services/accounts.service';
+import { KycService, KycRegionRouter } from './services/kyc.service';
+import { WalletsService } from './services/wallets.service';
+import { BeneficiariesService } from './services/beneficiaries.service';
+import { RulesService } from './services/rules.service';
+import { TransfersService } from './services/transfers.service';
+import { ExecutionsService } from './services/executions.service';
+import { SalaryService } from './services/salary.service';
+import { WebhooksService } from './services/webhooks.service';
+import { AdminService } from './services/admin.service';
+
+import { BrevoEmailProvider } from './providers/brevo.provider';
+import { FlutterwaveProvider } from './providers/flutterwave.provider';
+import { DojahProvider } from './providers/dojah.provider';
+
+export function createContainer() {
+  const env = getEnv();
+  const prisma = getPrisma();
+
+  const emailProvider = new BrevoEmailProvider(env);
+  const paymentProvider = new FlutterwaveProvider(env);
+  const verificationProvider = new DojahProvider(env);
+
+  const audit = new AuditService(prisma);
+  const notifications = new NotificationsService(prisma, emailProvider);
+  const ledger = new LedgerService(prisma);
+
+  const auth = new AuthService(prisma, env, audit, notifications, emailProvider);
+  const accounts = new AccountsService(prisma, audit, notifications, env, paymentProvider);
+  const kycRouter = new KycRegionRouter(verificationProvider);
+  const kyc = new KycService(prisma, kycRouter, accounts, audit, notifications, env);
+  const wallets = new WalletsService(prisma, ledger, audit);
+  const beneficiaries = new BeneficiariesService(prisma, audit, env, paymentProvider);
+  const rules = new RulesService(prisma, audit);
+
+  const transfers = new TransfersService(prisma, ledger, notifications, env, paymentProvider);
+  const executions = new ExecutionsService(prisma, ledger, transfers, audit, env);
+  const salary = new SalaryService(prisma, ledger, executions, notifications, audit, paymentProvider);
+  const webhooks = new WebhooksService(prisma, salary, transfers, paymentProvider);
+  const admin = new AdminService(prisma, ledger, audit, paymentProvider);
+
+  return {
+    env, prisma, emailProvider, paymentProvider, verificationProvider,
+    audit, notifications, ledger, auth, accounts, kyc, wallets,
+    beneficiaries, rules, transfers, executions, salary, webhooks, admin,
+  };
+}
+
+export type Container = ReturnType<typeof createContainer>;
