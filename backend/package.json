@@ -16,7 +16,7 @@
     "db:studio": "npx prisma studio"
   },
   "engines": {
-    "node": "20.x"
+    "node": ">=20.x"
   },
   "license": "UNLICENSED",
   "dependencies": {
