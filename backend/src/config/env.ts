@@ -14,14 +14,18 @@ const envSchema = z.object({
   JWT_REFRESH_SECRET: z.string().min(32),
   ENCRYPTION_KEY: z.string().length(64),
 
-  FLW_SECRET_KEY: z.string().min(10),
-  FLW_SECRET_HASH: z.string().min(10),
+  HEPAID_SECRET_KEY: z.string().startsWith('hp_'),
+  HEPAID_BASE_URL: z.string().url().default('https://hepaid-be-dev-14573850302.europe-west1.run.app/v1'),
+  HEPAID_WEBHOOK_SECRET: z.string().startsWith('whsec_'),
 
   DOJAH_APP_ID: z.string().min(5),
   DOJAH_SECRET_KEY: z.string().min(5),
   DOJAH_BASE_URL: z.string().url(),
 
-  BREVO_API_KEY: z.string().startsWith('xkeysib-'),
+  SMTP_HOST: z.string().default('smtp.zeptomail.com'),
+  SMTP_PORT: z.coerce.number().default(587),
+  SMTP_USER: z.string().min(1),
+  SMTP_PASS: z.string().min(1),
   EMAIL_FROM: z.string().email(),
   EMAIL_FROM_NAME: z.string().min(1).default('PaySplit'),
 

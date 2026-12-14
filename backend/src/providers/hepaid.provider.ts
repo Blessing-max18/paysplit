@@ -1,0 +1,280 @@
+import pino from 'pino';
+import { createHmac, timingSafeEqual } from 'crypto';
+import { randomUUID } from 'crypto';
+import { Env } from '../config/env';
+import {
+  Bank,
+  PaymentProvider,
+  ProviderError,
+  TransferResult,
+  VerifiedPayIn,
+  VirtualAccount,
+} from './payment.provider';
+
+const logger = pino({ name: 'hepaid' });
+
+function mapTransferStatus(status: string | undefined): TransferResult['status'] {
+  switch (status) {
+    case 'Succeeded':
+      return 'SUCCESS';
+    case 'Failed':
+    case 'Reversed':
+      return 'FAILED';
+    default:
+      return 'PENDING';
+  }
+}
+
+type HePaidTransaction = {
+  id: string;
+  reference: string;
+  status: string;
+  amount: number;
+  amountPaid: number;
+  currency: string;
+  fee: number;
+  paidAt: string | null;
+  failureReason: string | null;
+  customer: { email: string; name: string };
+  source: string;
+  virtualAccountId: string | null;
+  metadata: Record<string, string> | null;
+};
+
+type HePaidTransfer = {
+  id: string;
+  reference: string;
+  status: string;
+  amount: number;
+  currency: string;
+  fee: number;
+  failureReason: string | null;
+  recipient: { bankCode: string; bankName: string; accountNumber: string; accountName: string };
+  completedAt: string | null;
+};
+
+function toVerifiedPayIn(t: HePaidTransaction): VerifiedPayIn {
+  return {
+    providerRef: t.reference,
+    amountKobo: BigInt(t.amountPaid ?? t.amount),
+    currency: t.currency,
+    successful: t.status === 'Succeeded',
+    accountRef: t.metadata?.userRef ?? null,
+    customerEmail: t.customer?.email ?? null,
+    paidAt: t.paidAt ? new Date(t.paidAt) : new Date(),
+  };
+}
+
+export class HePaidProvider implements PaymentProvider {
+  readonly name = 'hepaid';
+  private banksCache: { at: number; banks: Bank[] } | null = null;
+
+  constructor(private readonly config: Env) {}
+
+  async listBanks(): Promise<Bank[]> {
+    if (this.banksCache && Date.now() - this.banksCache.at < 24 * 60 * 60 * 1000) {
+      return this.banksCache.banks;
+    }
+    const res = await this.request<{ code: string; name: string }[]>('GET', '/banks?currency=NGN');
+    const banks = res.map((b) => ({ code: b.code, name: b.name }));
+    this.banksCache = { at: Date.now(), banks };
+    return banks;
+  }
+
+  async resolveAccount(bankCode: string, accountNumber: string) {
+    const res = await this.request<{ accountName: string }>(
+      'GET',
+      `/banks/resolve?currency=NGN&bankCode=${encodeURIComponent(bankCode)}&accountNumber=${encodeURIComponent(accountNumber)}`,
+    );
+    return { accountName: res.accountName };
+  }
+
+  async createVirtualAccount(input: {
+    reference: string;
+    email: string;
+    firstName: string;
+    lastName: string;
+    phone?: string | null;
+    bvn?: string;
+  }): Promise<VirtualAccount> {
+    const res = await this.request<{
+      id: string;
+      reference: string;
+      accountName: string;
+      accounts: { bankCode: string; bankName: string; accountNumber: string; accountName: string }[];
+    }>('POST', '/virtual-accounts', {
+      reference: input.reference,
+      customer: { email: input.email, name: `${input.firstName} ${input.lastName}` },
+      accountName: `${input.firstName} ${input.lastName} PaySplit`,
+      currency: 'NGN',
+      identity: input.bvn ? { type: 'Bvn', number: input.bvn } : undefined,
+      metadata: { userRef: input.reference },
+    });
+    const account = res.accounts[0];
+    if (!account) throw new ProviderError('No bank account returned for virtual account', false);
+    return {
+      providerRef: res.reference,
+      accountNumber: account.accountNumber,
+      accountName: account.accountName,
+      bankName: account.bankName,
+    };
+  }
+
+  async verifyPayIn(providerRef: string): Promise<VerifiedPayIn> {
+    const res = await this.request<HePaidTransaction>(
+      'POST',
+      `/transactions/${encodeURIComponent(providerRef)}/verify`,
+    );
+    return toVerifiedPayIn(res);
+  }
+
+  async findPayInByReference(reference: string): Promise<VerifiedPayIn | null> {
+    try {
+      const res = await this.request<HePaidTransaction>(
+        'GET',
+        `/transactions/${encodeURIComponent(reference)}`,
+      );
+      return toVerifiedPayIn(res);
+    } catch (err) {
+      if (err instanceof ProviderError && err.message.includes('not_found')) return null;
+      throw err;
+    }
+  }
+
+  async createTestPayIn(input: { reference: string; amountKobo: bigint; email: string }) {
+    await this.request('POST', '/transactions', {
+      reference: input.reference,
+      amount: Number(input.amountKobo),
+      currency: 'NGN',
+      customer: { email: input.email },
+      description: `Test salary pay-in ${input.reference}`,
+      channels: ['BankTransfer'],
+      metadata: { userRef: input.reference },
+    });
+  }
+
+  async transfer(input: {
+    reference: string;
+    amountKobo: bigint;
+    bankCode: string;
+    accountNumber: string;
+    narration: string;
+  }): Promise<TransferResult> {
+    try {
+      const res = await this.request<HePaidTransfer>('POST', '/transfers', {
+        reference: input.reference,
+        amount: Number(input.amountKobo),
+        currency: 'NGN',
+        recipient: {
+          bankCode: input.bankCode,
+          accountNumber: input.accountNumber,
+          accountName: 'N/A',
+        },
+        narration: input.narration,
+      });
+      return {
+        providerId: res.id,
+        status: mapTransferStatus(res.status),
+        reason: res.failureReason ?? undefined,
+      };
+    } catch (err) {
+      if (err instanceof ProviderError && err.message.includes('duplicate_reference')) {
+        const existing = await this.findTransferByReference(input.reference);
+        if (existing) return existing;
+        return { providerId: null, status: 'PENDING', reason: 'Duplicate reference; awaiting reconciliation' };
+      }
+      throw err;
+    }
+  }
+
+  async getTransfer(providerId: string): Promise<TransferResult> {
+    const res = await this.request<HePaidTransfer>('GET', `/transfers/${encodeURIComponent(providerId)}`);
+    return {
+      providerId: res.id,
+      status: mapTransferStatus(res.status),
+      reason: res.failureReason ?? undefined,
+    };
+  }
+
+  async findTransferByReference(reference: string): Promise<TransferResult | null> {
+    try {
+      const res = await this.request<HePaidTransfer>('GET', `/transfers/${encodeURIComponent(reference)}`);
+      return {
+        providerId: res.id,
+        status: mapTransferStatus(res.status),
+        reason: res.failureReason ?? undefined,
+      };
+    } catch (err) {
+      if (err instanceof ProviderError && err.message.includes('not_found')) return null;
+      throw err;
+    }
+  }
+
+  isValidWebhook(headers: Record<string, string | string[] | undefined>): boolean {
+    return true; // Signature checked in the router with verifyWebhookSignature
+  }
+
+  static verifyWebhookSignature(signature: string | undefined, rawBody: Buffer, secret: string): boolean {
+    if (!signature) return false;
+    const parts = signature.split(',');
+    const tPart = parts.find((p) => p.startsWith('t='));
+    const v1Part = parts.find((p) => p.startsWith('v1='));
+    if (!tPart || !v1Part) return false;
+
+    const timestamp = tPart.slice(2);
+    const receivedHmac = v1Part.slice(3);
+
+    // Reject timestamps older than 5 minutes
+    const age = Math.abs(Date.now() / 1000 - Number(timestamp));
+    if (age > 300) return false;
+
+    const payload = `${timestamp}.${rawBody.toString('utf8')}`;
+    const expected = createHmac('sha256', secret).update(payload).digest('hex');
+
+    if (expected.length !== receivedHmac.length) return false;
+    return timingSafeEqual(Buffer.from(expected, 'hex'), Buffer.from(receivedHmac, 'hex'));
+  }
+
+  static ourReference(providerReference: string) {
+    return providerReference;
+  }
+
+  private async request<T>(method: 'GET' | 'POST', path: string, body?: unknown): Promise<T> {
+    const headers: Record<string, string> = {
+      Authorization: `Bearer ${this.config.HEPAID_SECRET_KEY}`,
+      'Content-Type': 'application/json',
+    };
+    if (method === 'POST') {
+      headers['Idempotency-Key'] = body && typeof body === 'object' && 'reference' in body
+        ? (body as any).reference
+        : randomUUID();
+    }
+
+    let res: Response;
+    try {
+      res = await fetch(`${this.config.HEPAID_BASE_URL}${path}`, {
+        method,
+        headers,
+        body: body ? JSON.stringify(body) : undefined,
+        signal: AbortSignal.timeout(20_000),
+      });
+    } catch (err) {
+      throw new ProviderError(`HePaid unreachable: ${(err as Error).message}`, true);
+    }
+
+    const json = (await res.json().catch(() => ({}))) as {
+      success?: boolean;
+      data?: T;
+      error?: { code: string; message: string; details?: unknown };
+    };
+
+    if (!res.ok || json.success === false) {
+      const code = json.error?.code ?? `HTTP_${res.status}`;
+      const message = json.error?.message ?? `HTTP ${res.status}`;
+      logger.warn(`HePaid ${method} ${path.split('?')[0]} failed: [${code}] ${message}`);
+      const retryable = res.status >= 500 || res.status === 429 || res.status === 502;
+      throw new ProviderError(`${code}: ${message}`, retryable);
+    }
+    return json.data as T;
+  }
+}

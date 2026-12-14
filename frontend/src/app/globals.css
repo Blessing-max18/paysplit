@@ -1,0 +1,56 @@
+@import "tailwindcss";
+
+@theme inline {
+  /* Primary Blue palette from Figma */
+  --color-primary-50: #EBF6FE;
+  --color-primary-100: #D6EDFD;
+  --color-primary-150: #C2E5FC;
+  --color-primary-200: #ADDCFB;
+  --color-primary-300: #85CAF9;
+  --color-primary-400: #5CB9F7;
+  --color-primary-500: #33A7F5;
+  --color-primary-600: #2986C4;
+  --color-primary-700: #1F6493;
+  --color-primary-800: #144362;
+  --color-primary-850: #0F324A;
+
+  /* Gray palette */
+  --color-gray-50: #F5F5F5;
+  --color-gray-100: #EBEBEB;
+  --color-gray-150: #E1E1E1;
+  --color-gray-200: #D7D7D7;
+  --color-gray-300: #C2C2C2;
+  --color-gray-400: #AEAEAE;
+  --color-gray-500: #9A9A9A;
+  --color-gray-600: #7C7C7C;
+  --color-gray-700: #5F5F5F;
+  --color-gray-800: #414141;
+  --color-gray-850: #323232;
+
+  /* Accent colors */
+  --color-success: #34C759;
+  --color-danger: #FF383C;
+  --color-warning: #FF9538;
+
+  /* Semantic */
+  --color-background: #FFFFFF;
+  --color-surface: #F7F7F7;
+  --color-surface-alt: #FBFBFB;
+  --color-foreground: #000000;
+
+  /* Fonts */
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+body {
+  background: var(--color-background);
+  color: var(--color-foreground);
+  font-family: var(--font-sans), Arial, Helvetica, sans-serif;
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+  outline: none;
+}

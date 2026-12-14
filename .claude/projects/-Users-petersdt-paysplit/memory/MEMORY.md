@@ -1,0 +1,2 @@
+- [PaySplit Project](project_paysplit.md) — Fintech salary-splitting frontend, 10hr assessment, Next.js + deployed API
+- [User Role](user_role.md) — Building fintech frontend for full-stack assessment

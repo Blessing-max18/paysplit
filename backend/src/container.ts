@@ -16,16 +16,16 @@ import { SalaryService } from './services/salary.service';
 import { WebhooksService } from './services/webhooks.service';
 import { AdminService } from './services/admin.service';
 
-import { BrevoEmailProvider } from './providers/brevo.provider';
-import { FlutterwaveProvider } from './providers/flutterwave.provider';
+import { ZeptoMailProvider } from './providers/zeptomail.provider';
+import { HePaidProvider } from './providers/hepaid.provider';
 import { DojahProvider } from './providers/dojah.provider';
 
 export function createContainer() {
   const env = getEnv();
   const prisma = getPrisma();
 
-  const emailProvider = new BrevoEmailProvider(env);
-  const paymentProvider = new FlutterwaveProvider(env);
+  const emailProvider = new ZeptoMailProvider(env);
+  const paymentProvider = new HePaidProvider(env);
   const verificationProvider = new DojahProvider(env);
 
   const audit = new AuditService(prisma);
