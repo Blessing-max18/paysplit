@@ -7,10 +7,12 @@ import { useCurrentUser } from '@/hooks/use-auth';
 
 export function AuthGuard({ children }: { children: React.ReactNode }) {
   const router = useRouter();
-  const { isAuthenticated } = useAuthStore();
+  const { isAuthenticated, _hasHydrated } = useAuthStore();
   const { data: user, isLoading } = useCurrentUser();
 
   useEffect(() => {
+    if (!_hasHydrated) return;
+
     if (!isAuthenticated) {
       router.replace('/login');
       return;
@@ -25,9 +27,15 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
       router.replace('/onboarding/kyc');
       return;
     }
-  }, [isAuthenticated, user, router]);
+  }, [_hasHydrated, isAuthenticated, user, router]);
 
-  if (!isAuthenticated) return null;
+  if (!_hasHydrated || !isAuthenticated) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="animate-spin w-8 h-8 border-4 border-primary-500 border-t-transparent rounded-full" />
+      </div>
+    );
+  }
 
   if (isLoading) {
     return (
