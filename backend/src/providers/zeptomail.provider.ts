@@ -21,16 +21,19 @@ export class ZeptoMailProvider implements EmailProvider {
   }
 
   async send(message: EmailMessage): Promise<void> {
+    const from = `"${this.config.EMAIL_FROM_NAME}" <${this.config.EMAIL_FROM}>`;
+    logger.info(`Sending email from=${from} to=${message.to} subject="${message.subject}"`);
     try {
-      await this.transporter.sendMail({
-        from: `"${this.config.EMAIL_FROM_NAME}" <${this.config.EMAIL_FROM}>`,
+      const info = await this.transporter.sendMail({
+        from,
         to: message.to,
         subject: message.subject,
         text: message.text,
         html: message.html,
       });
+      logger.info(`Email sent: messageId=${info.messageId} response=${info.response}`);
     } catch (err) {
-      logger.error(`ZeptoMail rejected email "${message.subject}": ${(err as Error).message}`);
+      logger.error(`Email send FAILED from=${from} to=${message.to}: ${(err as Error).message}`);
       throw new Error(`Email send failed: ${(err as Error).message}`);
     }
   }

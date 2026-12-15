@@ -211,6 +211,7 @@ export class AuthService {
 
   private async sendVerificationEmail(user: User) {
     try {
+      console.log(`[EMAIL] Sending verification to ${user.email} for user ${user.id}`);
       const code = await this.createCode(user.id, 'EMAIL_VERIFY');
       await this.email.send({
         to: user.email, subject: 'Verify your PaySplit email',
@@ -218,8 +219,9 @@ export class AuthService {
         html: `<p>Hi ${user.firstName},</p><p>Your verification code is:</p><h1 style="letter-spacing:8px;font-size:32px;text-align:center">${code}</h1><p>This code is valid for 24 hours.</p><p>PaySplit</p>`,
         idempotencyKey: `verify:${user.id}:${code}`,
       });
+      console.log(`[EMAIL] Verification sent successfully to ${user.email}`);
     } catch (err) {
-      console.warn(`Verification email to user ${user.id} not sent: ${(err as Error).message}`);
+      console.error(`[EMAIL] FAILED to send verification to ${user.email}: ${(err as Error).message}`);
     }
   }
 }
