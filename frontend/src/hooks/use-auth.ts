@@ -13,6 +13,14 @@ export function useLogin() {
     },
     onSuccess: (data) => {
       setTokens(data.accessToken, data.refreshToken);
+      const stored = JSON.parse(localStorage.getItem('paysplit-auth') || '{}');
+      stored.state = {
+        ...stored.state,
+        accessToken: data.accessToken,
+        refreshToken: data.refreshToken,
+        isAuthenticated: true,
+      };
+      localStorage.setItem('paysplit-auth', JSON.stringify(stored));
       toast.success('Logged in successfully');
       window.location.href = '/dashboard';
     },
