@@ -73,6 +73,24 @@ app.get('/health', (_req, res) => {
   res.json({ status: 'ok', timestamp: new Date().toISOString() });
 });
 
+app.get('/debug/test-email', async (_req, res) => {
+  const to = _req.query.to as string;
+  if (!to) return res.status(400).json({ error: 'Pass ?to=email@example.com' });
+  const start = Date.now();
+  try {
+    await container.emailProvider.send({
+      to,
+      subject: 'PaySplit SMTP Test',
+      text: 'If you see this, SMTP works from Render.',
+      html: '<p>If you see this, <b>SMTP works from Render</b>.</p>',
+      idempotencyKey: `test:${Date.now()}`,
+    });
+    res.json({ ok: true, ms: Date.now() - start, to, from: container.env.EMAIL_FROM, host: container.env.SMTP_HOST });
+  } catch (err) {
+    res.json({ ok: false, ms: Date.now() - start, error: (err as Error).message, to, from: container.env.EMAIL_FROM, host: container.env.SMTP_HOST });
+  }
+});
+
 app.use(errorHandler);
 
 const PORT = container.env.PORT;

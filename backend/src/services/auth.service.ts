@@ -37,7 +37,7 @@ export class AuthService {
 
     const existing = await this.prisma.user.findUnique({ where: { email } });
     if (existing) {
-      if (!existing.emailVerifiedAt) this.sendVerificationEmail(existing).catch(() => {});
+      if (!existing.emailVerifiedAt) await this.sendVerificationEmail(existing);
       return genericReply;
     }
 
@@ -45,7 +45,7 @@ export class AuthService {
       data: { email, firstName: dto.firstName.trim(), lastName: dto.lastName.trim(), passwordHash: await argon2.hash(dto.password, ARGON2_OPTS) },
     });
     await this.audit.log({ action: 'auth.signup', actorId: user.id, entityType: 'User', entityId: user.id, ip });
-    this.sendVerificationEmail(user).catch(() => {});
+    await this.sendVerificationEmail(user);
     return genericReply;
   }
 
