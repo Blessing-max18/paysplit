@@ -8,8 +8,7 @@ import { useRouter } from 'next/navigation';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
-import { Eye, EyeOff, X } from 'lucide-react';
-import { useState } from 'react';
+import { X } from 'lucide-react';
 
 const schema = z.object({
   email: z.string().email('Enter a valid email'),
@@ -21,8 +20,6 @@ type FormData = z.infer<typeof schema>;
 export default function LoginPage() {
   const router = useRouter();
   const login = useLogin();
-  const [showPassword, setShowPassword] = useState(false);
-
   const { register, handleSubmit, formState: { errors } } = useForm<FormData>({
     resolver: zodResolver(schema),
   });
@@ -64,24 +61,14 @@ export default function LoginPage() {
           {...register('email')}
         />
 
-        <div className="relative">
-          <Input
-            label="Password"
-            type={showPassword ? 'text' : 'password'}
-            placeholder="••••••"
-            error={errors.password?.message}
-            autoComplete="current-password"
-            {...register('password')}
-          />
-          <button
-            type="button"
-            onClick={() => setShowPassword(!showPassword)}
-            className="absolute right-3 top-[34px] text-gray-400 hover:text-gray-600 transition-colors cursor-pointer p-1"
-            tabIndex={-1}
-          >
-            {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-          </button>
-        </div>
+        <Input
+          label="Password"
+          type="password"
+          placeholder="••••••"
+          error={errors.password?.message}
+          autoComplete="current-password"
+          {...register('password')}
+        />
 
         <div className="flex items-center justify-between">
           <label className="flex items-center gap-2 text-[13px] text-gray-600 cursor-pointer select-none">
