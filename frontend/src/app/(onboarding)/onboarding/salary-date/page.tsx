@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
-import { api } from '@/lib/api-client';
+import { useUpdateProfile } from '@/hooks/use-auth';
 import { toast } from 'sonner';
 import { ArrowLeft, Calendar } from 'lucide-react';
 import Image from 'next/image';
@@ -11,25 +11,18 @@ import Link from 'next/link';
 
 export default function SalaryDatePage() {
   const router = useRouter();
+  const updateProfile = useUpdateProfile();
   const [day, setDay] = useState('25');
-  const [loading, setLoading] = useState(false);
 
-  const handleSubmit = async () => {
+  const handleSubmit = () => {
     const salaryDay = parseInt(day);
     if (salaryDay < 1 || salaryDay > 31) {
       toast.error('Please enter a day between 1 and 31');
       return;
     }
-    setLoading(true);
-    try {
-      await api.put('/users/me/salary-day', { salaryDay });
-      toast.success('Salary day set');
-      router.push('/dashboard');
-    } catch {
-      toast.error('Failed to set salary day');
-    } finally {
-      setLoading(false);
-    }
+    updateProfile.mutate({ salaryDay }, {
+      onSuccess: () => router.push('/dashboard'),
+    });
   };
 
   return (
@@ -87,7 +80,7 @@ export default function SalaryDatePage() {
             </div>
           </div>
 
-          <Button className="w-full" onClick={handleSubmit} loading={loading}>
+          <Button className="w-full" onClick={handleSubmit} loading={updateProfile.isPending}>
             Complete Setup
           </Button>
         </div>

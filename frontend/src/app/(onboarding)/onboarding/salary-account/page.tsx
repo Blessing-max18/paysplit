@@ -18,7 +18,7 @@ export default function SalaryAccountPage() {
   const provision = async () => {
     setLoading(true);
     try {
-      const res = await api.post('/accounts/salary');
+      const res = await api.post('/salary-account');
       setAccount(res.data);
       toast.success('Salary account created');
     } catch (err: any) {

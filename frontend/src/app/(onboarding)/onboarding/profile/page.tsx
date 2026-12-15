@@ -7,8 +7,7 @@ import { useRouter } from 'next/navigation';
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
 import { Button } from '@/components/ui/button';
-import { api } from '@/lib/api-client';
-import { toast } from 'sonner';
+import { useUpdateProfile } from '@/hooks/use-auth';
 import { ArrowLeft, User } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -20,19 +19,16 @@ const schema = z.object({
 
 export default function ProfileOnboardingPage() {
   const router = useRouter();
-  const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm<z.infer<typeof schema>>({
+  const updateProfile = useUpdateProfile();
+  const { register, handleSubmit, formState: { errors } } = useForm<z.infer<typeof schema>>({
     resolver: zodResolver(schema),
     defaultValues: { country: 'NG' },
   });
 
-  const onSubmit = async (data: z.infer<typeof schema>) => {
-    try {
-      await api.patch('/users/me', data);
-      toast.success('Profile updated');
-      router.push('/onboarding/kyc');
-    } catch {
-      toast.error('Failed to update profile');
-    }
+  const onSubmit = (data: z.infer<typeof schema>) => {
+    updateProfile.mutate(data, {
+      onSuccess: () => router.push('/onboarding/kyc'),
+    });
   };
 
   return (
@@ -77,7 +73,7 @@ export default function ProfileOnboardingPage() {
               {...register('phone')}
             />
 
-            <Button type="submit" className="w-full" loading={isSubmitting}>
+            <Button type="submit" className="w-full" loading={updateProfile.isPending}>
               Continue to KYC
             </Button>
           </form>

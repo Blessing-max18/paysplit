@@ -2,9 +2,11 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { useQueryClient } from '@tanstack/react-query';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { api } from '@/lib/api-client';
+import { useAuthStore } from '@/stores/auth-store';
 import { toast } from 'sonner';
 import { CheckCircle, Clock, XCircle, Upload, ArrowLeft, Shield } from 'lucide-react';
 import Image from 'next/image';
@@ -14,17 +16,29 @@ type Step = 'id' | 'selfie' | 'status';
 
 export default function KycPage() {
   const router = useRouter();
+  const queryClient = useQueryClient();
+  const { user } = useAuthStore();
   const [step, setStep] = useState<Step>('id');
   const [idType, setIdType] = useState<'BVN' | 'NIN'>('BVN');
   const [idNumber, setIdNumber] = useState('');
+  const [dateOfBirth, setDateOfBirth] = useState('');
   const [loading, setLoading] = useState(false);
   const [kycStatus, setKycStatus] = useState<string>('');
 
   const handleIdSubmit = async () => {
-    if (!idNumber) return;
+    if (!idNumber || !dateOfBirth) {
+      toast.error('Enter your ID number and date of birth');
+      return;
+    }
     setLoading(true);
     try {
-      await api.post('/kyc/start', { idType, idNumber });
+      await api.post('/kyc/identity', {
+        idType,
+        idNumber,
+        firstName: user?.firstName || '',
+        lastName: user?.lastName || '',
+        dateOfBirth,
+      });
       toast.success('Identity submitted');
       setStep('selfie');
     } catch (err: any) {
@@ -38,26 +52,32 @@ export default function KycPage() {
     const file = e.target.files?.[0];
     if (!file) return;
     setLoading(true);
-    try {
-      const reader = new FileReader();
-      reader.onload = async () => {
-        const base64 = (reader.result as string).split(',')[1];
-        await api.post('/kyc/selfie', { imageBase64: base64 });
+    const reader = new FileReader();
+    reader.onload = async () => {
+      try {
+        const selfieImage = reader.result as string;
+        await api.post('/kyc/selfie', { idNumber, selfieImage });
         toast.success('Selfie submitted');
         setStep('status');
-        checkStatus();
-      };
-      reader.readAsDataURL(file);
-    } catch {
-      toast.error('Failed to upload selfie');
+        await checkStatus();
+      } catch (err: any) {
+        toast.error(err.response?.data?.message || 'Failed to upload selfie');
+      } finally {
+        setLoading(false);
+      }
+    };
+    reader.onerror = () => {
+      toast.error('Failed to read image');
       setLoading(false);
-    }
+    };
+    reader.readAsDataURL(file);
   };
 
   const checkStatus = async () => {
     try {
       const res = await api.get('/kyc/status');
       setKycStatus(res.data.status);
+      queryClient.invalidateQueries({ queryKey: ['user', 'me'] });
       if (res.data.status === 'APPROVED') {
         router.push('/onboarding/salary-account');
       }
@@ -132,6 +152,13 @@ export default function KycPage() {
                 value={idNumber}
                 onChange={(e) => setIdNumber(e.target.value)}
                 maxLength={11}
+              />
+
+              <Input
+                label="Date of Birth"
+                type="date"
+                value={dateOfBirth}
+                onChange={(e) => setDateOfBirth(e.target.value)}
               />
 
               <p className="text-xs text-gray-400">

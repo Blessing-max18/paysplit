@@ -28,6 +28,7 @@ export function useSubmitIdentity() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['kyc'] });
+      queryClient.invalidateQueries({ queryKey: ['user', 'me'] });
       toast.success('Identity submitted for verification');
     },
     onError: (error: any) => {
@@ -45,6 +46,7 @@ export function useSubmitSelfie() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['kyc'] });
+      queryClient.invalidateQueries({ queryKey: ['user', 'me'] });
       toast.success('Selfie submitted for verification');
     },
     onError: (error: any) => {
