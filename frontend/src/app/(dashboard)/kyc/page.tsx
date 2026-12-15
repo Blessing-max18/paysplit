@@ -567,7 +567,7 @@ export default function KycPage() {
               Your {ngMethod} and liveness check have been authenticated by the provider.
             </p>
             <button
-              onClick={() => router.push('/onboarding/salary-account')}
+              onClick={() => router.push('/setup')}
               className="mt-6 w-full h-12 rounded-xl bg-primary-500 text-white text-sm font-medium hover:bg-primary-600 transition-colors cursor-pointer"
             >
               Continue to Setup Checklist

@@ -3,6 +3,7 @@
 import { useAuthStore } from '@/stores/auth-store';
 import { useWallets } from '@/hooks/use-wallets';
 import { useSalaryAccount } from '@/hooks/use-salary-account';
+import { useRules } from '@/hooks/use-rules';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { useState } from 'react';
@@ -15,7 +16,11 @@ export default function SettingsPage() {
   const { user } = useAuthStore();
   const { data: wallets } = useWallets();
   const { data: salaryAccount } = useSalaryAccount();
+  const { data: rules } = useRules();
   const [notifTab, setNotifTab] = useState<'push' | 'sms' | 'email'>('push');
+
+  const kycApproved = user?.kycStatus === 'APPROVED';
+  const setupComplete = !!salaryAccount && (rules?.length ?? 0) > 0;
 
   const fullName = [user?.firstName, user?.lastName].filter(Boolean).join(' ') || '—';
   const memberSince = user?.createdAt
@@ -78,7 +83,7 @@ export default function SettingsPage() {
               </div>
             </div>
 
-            {user?.kycStatus !== 'APPROVED' && (
+            {!kycApproved && (
               <Link
                 href="/kyc"
                 className="flex items-center justify-between gap-3 mb-5 rounded-xl border border-amber-200 bg-amber-50/60 px-4 py-3 hover:bg-amber-50 transition-colors"
@@ -88,6 +93,19 @@ export default function SettingsPage() {
                   <span className="block text-xs text-gray-500">Complete KYC to unlock all features</span>
                 </span>
                 <ChevronRight className="w-4 h-4 text-amber-600 shrink-0" />
+              </Link>
+            )}
+
+            {kycApproved && !setupComplete && (
+              <Link
+                href="/setup"
+                className="flex items-center justify-between gap-3 mb-5 rounded-xl border border-primary-200 bg-primary-50/60 px-4 py-3 hover:bg-primary-50 transition-colors"
+              >
+                <span>
+                  <span className="block text-sm font-medium text-gray-850">Continue setup</span>
+                  <span className="block text-xs text-gray-500">Finish configuring your salary partitions</span>
+                </span>
+                <ChevronRight className="w-4 h-4 text-primary-600 shrink-0" />
               </Link>
             )}
 

@@ -52,7 +52,7 @@ export function useCreateBeneficiary() {
   return useMutation({
     mutationFn: async (data: {
       name: string;
-      category: 'FAMILY' | 'SAVINGS' | 'BILLS' | 'INVESTMENT' | 'CHARITY' | 'OTHER';
+      category: 'FAMILY' | 'PERSONAL' | 'RENT' | 'UTILITIES' | 'EDUCATION' | 'BILLS' | 'OTHER';
       bankCode: string;
       accountNumber: string;
       narration?: string;

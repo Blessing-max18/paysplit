@@ -1,7 +1,7 @@
 'use client';
 
 import { useWallets, useCreateWallet } from '@/hooks/use-wallets';
-import { useBeneficiaries, useBanks, useCreateBeneficiary } from '@/hooks/use-beneficiaries';
+import { useBeneficiaries, useBanks, useCreateBeneficiary, useResolveBankAccount } from '@/hooks/use-beneficiaries';
 import { useTransactions } from '@/hooks/use-transactions';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -22,11 +22,24 @@ const walletGradients = [
 ];
 
 const categories = [
-  { value: 'savings', label: 'Savings' },
-  { value: 'emergency', label: 'Emergency' },
-  { value: 'investment', label: 'Investment' },
-  { value: 'vacation', label: 'Vacation' },
-  { value: 'education', label: 'Education' },
+  { value: 'SAVINGS', label: 'Savings' },
+  { value: 'EMERGENCY', label: 'Emergency' },
+  { value: 'RENT', label: 'Rent' },
+  { value: 'BILLS', label: 'Bills' },
+  { value: 'EDUCATION', label: 'Education' },
+  { value: 'TRAVEL', label: 'Travel' },
+  { value: 'INVESTMENT', label: 'Investment' },
+  { value: 'OTHER', label: 'Other' },
+];
+
+const beneficiaryCategories = [
+  { value: 'FAMILY', label: 'Family' },
+  { value: 'PERSONAL', label: 'Personal' },
+  { value: 'RENT', label: 'Rent' },
+  { value: 'UTILITIES', label: 'Utilities' },
+  { value: 'EDUCATION', label: 'Education' },
+  { value: 'BILLS', label: 'Bills' },
+  { value: 'OTHER', label: 'Other' },
 ];
 
 const accentColors = [
@@ -53,6 +66,7 @@ export default function WalletsPage() {
   const { data: banks } = useBanks();
   const createWallet = useCreateWallet();
   const createBeneficiary = useCreateBeneficiary();
+  const resolve = useResolveBankAccount();
 
   const walletForm = useForm({ defaultValues: { name: '', category: 'EMERGENCY', targetAmount: '', accentColor: 'green' } });
   const beneficiaryForm = useForm({ defaultValues: { bankCode: '', accountNumber: '', category: 'FAMILY', narration: '' } });
@@ -73,7 +87,7 @@ export default function WalletsPage() {
   const handleCreateBeneficiary = beneficiaryForm.handleSubmit((data) => {
     createBeneficiary.mutate({
       name: resolvedName || 'Beneficiary',
-      category: data.category as 'FAMILY' | 'SAVINGS' | 'BILLS' | 'INVESTMENT' | 'CHARITY' | 'OTHER',
+      category: data.category as 'FAMILY' | 'PERSONAL' | 'RENT' | 'UTILITIES' | 'EDUCATION' | 'BILLS' | 'OTHER',
       bankCode: data.bankCode,
       accountNumber: data.accountNumber,
       narration: data.narration || undefined,
@@ -87,8 +101,12 @@ export default function WalletsPage() {
   });
 
   const handleAccountLookup = (accountNumber: string) => {
-    if (accountNumber.length === 10) {
-      setTimeout(() => setResolvedName('Ali Dabbs'), 500);
+    const bankCode = beneficiaryForm.getValues('bankCode');
+    if (accountNumber.length === 10 && bankCode) {
+      resolve.mutate(
+        { bankCode, accountNumber },
+        { onSuccess: (data: any) => setResolvedName(data.accountName || '') }
+      );
     } else {
       setResolvedName('');
     }
@@ -458,7 +476,7 @@ export default function WalletsPage() {
                 </div>
                 <Select
                   label="Select Category"
-                  options={categories}
+                  options={beneficiaryCategories}
                   {...beneficiaryForm.register('category')}
                 />
               </div>

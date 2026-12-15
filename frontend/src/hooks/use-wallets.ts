@@ -30,7 +30,15 @@ export function useCreateWallet() {
   return useMutation({
     mutationFn: async (data: {
       name: string;
-      category: 'SAVINGS' | 'BILLS' | 'INVESTMENT' | 'EMERGENCY' | 'OTHER';
+      category:
+        | 'SAVINGS'
+        | 'EMERGENCY'
+        | 'RENT'
+        | 'BILLS'
+        | 'EDUCATION'
+        | 'TRAVEL'
+        | 'INVESTMENT'
+        | 'OTHER';
       targetKobo?: number;
     }) => {
       const res = await api.post<Wallet>('/wallets', data);
