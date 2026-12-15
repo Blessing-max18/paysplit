@@ -43,6 +43,10 @@ export class NotificationsService {
 
     if (input.email === false) return;
 
+    this.sendEmailAsync(input).catch(() => {});
+  }
+
+  private async sendEmailAsync(input: NotifyInput) {
     const user = await this.prisma.user.findUnique({ where: { id: input.userId } });
     if (!user) return;
 
