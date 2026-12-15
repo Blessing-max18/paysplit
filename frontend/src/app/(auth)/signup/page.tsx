@@ -16,7 +16,8 @@ const schema = z.object({
   lastName: z.string().min(1, 'Last name is required'),
   email: z.string().email('Enter a valid email'),
   password: z.string().min(8, 'Password must be at least 8 characters'),
-});
+  confirmPassword: z.string().min(1, 'Confirm your password'),
+}).refine(d => d.password === d.confirmPassword, { message: 'Passwords do not match', path: ['confirmPassword'] });
 
 type FormData = z.infer<typeof schema>;
 
@@ -32,7 +33,7 @@ export default function SignupPage() {
     signup.mutate(data, {
       onSuccess: () => {
         toast.success('Account created! Please check your email to verify.');
-        router.push('/verify-email');
+        router.push(`/verify-email?email=${encodeURIComponent(data.email)}`);
       },
     });
   };
@@ -88,6 +89,13 @@ export default function SignupPage() {
           placeholder="Enter your password"
           error={errors.password?.message}
           {...register('password')}
+        />
+        <Input
+          label="Confirm Password"
+          type="password"
+          placeholder="Confirm your password"
+          error={errors.confirmPassword?.message}
+          {...register('confirmPassword')}
         />
 
         <Button type="submit" className="w-full" size="lg" loading={signup.isPending}>

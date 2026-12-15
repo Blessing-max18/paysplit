@@ -33,8 +33,13 @@ function VerifyEmailContent() {
   };
 
   const handleResend = async () => {
+    const email = searchParams.get('email');
+    if (!email) {
+      toast.error('No email address found. Please sign up again.');
+      return;
+    }
     try {
-      await api.post('/auth/resend-verification');
+      await api.post('/auth/resend-verification', { email });
       toast.success('Verification email resent');
     } catch {
       toast.error('Failed to resend verification email');

@@ -28,6 +28,7 @@ export function useSignup() {
       lastName: string;
       email: string;
       password: string;
+      confirmPassword: string;
     }) => {
       const res = await api.post('/auth/signup', data);
       return res.data;
@@ -40,8 +41,12 @@ export function useSignup() {
 
 export function useVerifyEmail() {
   return useMutation({
-    mutationFn: async (token: string) => {
-      const res = await api.get(`/auth/verify-email?token=${token}`);
+    mutationFn: async (tokenOrCode: string) => {
+      if (tokenOrCode.length === 6 && /^\d+$/.test(tokenOrCode)) {
+        const res = await api.post('/auth/verify-email', { code: tokenOrCode });
+        return res.data;
+      }
+      const res = await api.get(`/auth/verify-email?token=${tokenOrCode}`);
       return res.data;
     },
   });
@@ -64,7 +69,7 @@ export function useForgotPassword() {
 
 export function useResetPassword() {
   return useMutation({
-    mutationFn: async (data: { token: string; password: string }) => {
+    mutationFn: async (data: { token: string; password: string; confirmPassword: string }) => {
       const res = await api.post('/auth/reset-password', data);
       return res.data;
     },
@@ -82,7 +87,7 @@ export function useCurrentUser() {
   return useQuery({
     queryKey: ['user', 'me'],
     queryFn: async () => {
-      const res = await api.get<User>('/users/me');
+      const res = await api.get<User>('/auth/me');
       setUser(res.data);
       return res.data;
     },
@@ -90,13 +95,67 @@ export function useCurrentUser() {
   });
 }
 
+export function useUpdateProfile() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (data: {
+      firstName?: string;
+      lastName?: string;
+      phone?: string;
+      country?: string;
+      salaryDay?: number;
+    }) => {
+      const res = await api.patch('/auth/me', data);
+      return res.data;
+    },
+    onSuccess: (data) => {
+      useAuthStore.getState().setUser(data);
+      queryClient.invalidateQueries({ queryKey: ['user', 'me'] });
+      toast.success('Profile updated');
+    },
+    onError: (error: any) => {
+      toast.error(error.response?.data?.message || 'Failed to update profile');
+    },
+  });
+}
+
+export function useChangePassword() {
+  return useMutation({
+    mutationFn: async (data: { currentPassword: string; newPassword: string }) => {
+      const res = await api.post('/auth/change-password', data);
+      return res.data;
+    },
+    onSuccess: () => {
+      toast.success('Password changed successfully');
+    },
+    onError: (error: any) => {
+      toast.error(error.response?.data?.message || 'Failed to change password');
+    },
+  });
+}
+
+export function useResendVerification() {
+  return useMutation({
+    mutationFn: async (email: string) => {
+      const res = await api.post('/auth/resend-verification', { email });
+      return res.data;
+    },
+    onSuccess: () => {
+      toast.success('Verification email sent');
+    },
+    onError: (error: any) => {
+      toast.error(error.response?.data?.message || 'Failed to resend verification');
+    },
+  });
+}
+
 export function useLogout() {
-  const { logout, accessToken } = useAuthStore();
+  const { logout, refreshToken } = useAuthStore();
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async () => {
-      if (accessToken) {
-        await api.post('/auth/logout').catch(() => {});
+      if (refreshToken) {
+        await api.post('/auth/logout', { refreshToken }).catch(() => {});
       }
     },
     onSettled: () => {
