@@ -23,6 +23,7 @@ const envSchema = z.object({
   DOJAH_BASE_URL: z.string().url().default('https://sandbox.dojah.io'),
 
   RESEND_API_KEY: z.string().default(''),
+  BREVO_API_KEY: z.string().default(''),
 
   SMTP_HOST: z.string().default('smtp.gmail.com'),
   SMTP_PORT: z.coerce.number().default(587),

@@ -18,17 +18,22 @@ import { AdminService } from './services/admin.service';
 
 import { ZeptoMailProvider } from './providers/zeptomail.provider';
 import { ResendProvider } from './providers/resend.provider';
+import { BrevoProvider } from './providers/brevo.provider';
 import { HePaidProvider } from './providers/hepaid.provider';
 import { DojahProvider } from './providers/dojah.provider';
 import { SandboxKycProvider } from './providers/sandbox-kyc.provider';
+
+function pickEmailProvider(env: ReturnType<typeof getEnv>) {
+  if (env.BREVO_API_KEY) return new BrevoProvider(env);
+  if (env.RESEND_API_KEY) return new ResendProvider(env);
+  return new ZeptoMailProvider(env);
+}
 
 export function createContainer() {
   const env = getEnv();
   const prisma = getPrisma();
 
-  const emailProvider = env.RESEND_API_KEY
-    ? new ResendProvider(env)
-    : new ZeptoMailProvider(env);
+  const emailProvider = pickEmailProvider(env);
   const paymentProvider = new HePaidProvider(env);
   const verificationProvider = env.SANDBOX_MODE
     ? new SandboxKycProvider()
