@@ -17,6 +17,9 @@ export class ZeptoMailProvider implements EmailProvider {
         user: config.SMTP_USER,
         pass: config.SMTP_PASS,
       },
+      connectionTimeout: 10000,
+      greetingTimeout: 10000,
+      socketTimeout: 15000,
     });
   }
 
