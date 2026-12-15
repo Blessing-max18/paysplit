@@ -52,8 +52,8 @@ function VerifyEmailContent() {
         <CheckCircle className="w-16 h-16 text-success mx-auto mb-4" />
         <h1 className="text-xl font-semibold text-gray-850 mb-2">Email Verified!</h1>
         <p className="text-sm text-gray-500 mb-6">Your email has been verified successfully.</p>
-        <Button onClick={() => router.push('/login')} className="w-full">
-          Continue to Login
+        <Button onClick={() => router.push('/onboarding/welcome')} className="w-full">
+          Continue
         </Button>
       </div>
     );
@@ -123,8 +123,8 @@ function VerifyEmailContent() {
             if (code.length === 6) {
               verifyEmail.mutate(code, {
                 onSuccess: () => {
-                  toast.success('Email verified! Please log in to continue.');
-                  router.push('/login');
+                  toast.success('Email verified!');
+                  router.push('/onboarding/welcome');
                 },
                 onError: (error: any) => {
                   toast.error(error.response?.data?.message || 'Verification failed. Please try again.');

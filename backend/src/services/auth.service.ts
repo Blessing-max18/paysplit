@@ -58,7 +58,8 @@ export class AuthService {
       body: 'Your email is verified. Next, complete identity verification to get your salary account.',
       dedupeKey: `welcome:${user.id}`,
     });
-    return { message: 'Email verified. You can now log in.' };
+    const tokens = await this.issueTokens(user);
+    return { message: 'Email verified.', ...tokens };
   }
 
   async resendVerification(email: string) {

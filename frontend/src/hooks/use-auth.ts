@@ -38,6 +38,7 @@ export function useSignup() {
 }
 
 export function useVerifyEmail() {
+  const { setTokens } = useAuthStore();
   return useMutation({
     mutationFn: async (tokenOrCode: string) => {
       if (tokenOrCode.length === 6 && /^\d+$/.test(tokenOrCode)) {
@@ -46,6 +47,12 @@ export function useVerifyEmail() {
       }
       const res = await api.get(`/auth/verify-email?token=${tokenOrCode}`);
       return res.data;
+    },
+    onSuccess: (data: any) => {
+      // Verification now logs the user in, so they land on the welcome screen.
+      if (data?.accessToken && data?.refreshToken) {
+        setTokens(data.accessToken, data.refreshToken);
+      }
     },
   });
 }
