@@ -122,7 +122,13 @@ function VerifyEmailContent() {
             const code = otp.join('');
             if (code.length === 6) {
               verifyEmail.mutate(code, {
-                onSuccess: () => router.push('/onboarding/welcome'),
+                onSuccess: () => {
+                  toast.success('Email verified! Please log in to continue.');
+                  router.push('/login');
+                },
+                onError: (error: any) => {
+                  toast.error(error.response?.data?.message || 'Verification failed. Please try again.');
+                },
               });
             }
           }}

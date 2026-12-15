@@ -16,7 +16,12 @@ export function useLogin() {
       toast.success('Logged in successfully');
     },
     onError: (error: any) => {
-      toast.error(error.response?.data?.message || 'Login failed');
+      const msg = error.response?.data?.message;
+      if (error.code === 'ERR_NETWORK') {
+        toast.error('Network error — please check your connection');
+      } else {
+        toast.error(msg || 'Login failed');
+      }
     },
   });
 }
