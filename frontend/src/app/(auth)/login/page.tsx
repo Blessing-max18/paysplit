@@ -8,7 +8,7 @@ import { useRouter } from 'next/navigation';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
-import { X } from 'lucide-react';
+import { X, AlertCircle } from 'lucide-react';
 
 const schema = z.object({
   email: z.string().email('Enter a valid email'),
@@ -29,6 +29,14 @@ export default function LoginPage() {
       onSuccess: () => router.push('/dashboard'),
     });
   };
+
+  const loginError = login.error as any;
+  const loginErrorMessage = login.isError
+    ? loginError?.code === 'ERR_NETWORK'
+      ? 'Network error — please check your internet connection and try again.'
+      : loginError?.response?.data?.message ||
+        'Incorrect email or password. Please try again.'
+    : null;
 
   return (
     <div className="bg-white rounded-2xl p-8 shadow-2xl shadow-black/20 relative">
@@ -83,6 +91,13 @@ export default function LoginPage() {
         <Button type="submit" className="w-full" size="lg" loading={login.isPending}>
           Confirm
         </Button>
+
+        {loginErrorMessage && (
+          <div className="flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 px-3.5 py-3 text-[13px] text-red-600">
+            <AlertCircle className="w-4 h-4 mt-0.5 shrink-0" />
+            <span>{loginErrorMessage}</span>
+          </div>
+        )}
       </form>
 
       <p className="text-center text-sm text-muted mt-7">
