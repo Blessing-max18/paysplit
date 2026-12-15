@@ -40,6 +40,8 @@ const updateProfileSchema = z.object({
   salaryDay: z.number().int().min(1).max(31).optional(),
 });
 
+const verifyCodeSchema = z.object({ code: z.string().length(6) });
+
 const resendSchema = z.object({ email: z.string().email() });
 
 export function authRouter(c: Container): Router {
@@ -72,8 +74,13 @@ export function authRouter(c: Container): Router {
   r.get('/verify-email', async (req, res, next) => {
     try {
       const token = req.query.token as string;
-      const result = await c.auth.verifyEmail(token);
-      res.json(result);
+      res.json(await c.auth.verifyEmail(token));
+    } catch (e) { next(e); }
+  });
+
+  r.post('/verify-email', validateBody(verifyCodeSchema), async (req, res, next) => {
+    try {
+      res.json(await c.auth.verifyEmail(req.body.code));
     } catch (e) { next(e); }
   });
 

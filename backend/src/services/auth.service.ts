@@ -177,6 +177,14 @@ export class AuthService {
     return token;
   }
 
+  private async createCode(userId: string, type: TokenType) {
+    const code = String(Math.floor(100000 + Math.random() * 900000));
+    await this.prisma.authToken.create({
+      data: { userId, type, tokenHash: hashToken(code), expiresAt: new Date(Date.now() + TOKEN_TTL[type]) },
+    });
+    return code;
+  }
+
   private async useToken(token: string, type: TokenType) {
     const record = await this.prisma.authToken.findUnique({ where: { tokenHash: hashToken(token) } });
     if (!record || record.type !== type || record.usedAt || record.expiresAt < new Date()) {
@@ -197,13 +205,12 @@ export class AuthService {
 
   private async sendVerificationEmail(user: User) {
     try {
-      const token = await this.createToken(user.id, 'EMAIL_VERIFY');
-      const link = `${this.config.APP_URL}/api/v1/auth/verify-email?token=${token}`;
+      const code = await this.createCode(user.id, 'EMAIL_VERIFY');
       await this.email.send({
         to: user.email, subject: 'Verify your PaySplit email',
-        text: `Hi ${user.firstName},\n\nVerify your email here (valid for 24 hours): ${link}\n\nToken: ${token}`,
-        html: `<p>Hi ${user.firstName},</p><p><a href="${link}">Verify your email</a> (valid for 24 hours).</p><p>Or use this token: <code>${token}</code></p>`,
-        idempotencyKey: `verify:${hashToken(token)}`,
+        text: `Hi ${user.firstName},\n\nYour verification code is: ${code}\n\nThis code is valid for 24 hours.\n\nPaySplit`,
+        html: `<p>Hi ${user.firstName},</p><p>Your verification code is:</p><h1 style="letter-spacing:8px;font-size:32px;text-align:center">${code}</h1><p>This code is valid for 24 hours.</p><p>PaySplit</p>`,
+        idempotencyKey: `verify:${user.id}:${code}`,
       });
     } catch (err) {
       console.warn(`Verification email to user ${user.id} not sent: ${(err as Error).message}`);
