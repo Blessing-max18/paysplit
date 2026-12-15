@@ -4,6 +4,7 @@ import { useAuthStore } from '@/stores/auth-store';
 import { useCurrentUser } from '@/hooks/use-auth';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
+import { LandingPage } from '@/components/landing/landing-page';
 
 function Loading() {
   return (
@@ -35,9 +36,15 @@ export default function OnboardingLayout({ children }: { children: React.ReactNo
   if (!mounted || !isAuthenticated) return <Loading />;
 
   return (
-    <div className="min-h-screen bg-white flex items-center justify-center">
-      <div className="w-full max-w-2xl mx-4 py-12">
-        {children}
+    <div className="min-h-screen relative">
+      {/* Landing page as background */}
+      <LandingPage />
+
+      {/* Overlay */}
+      <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center px-4 py-8 overflow-y-auto">
+        <div className="w-full max-w-2xl my-auto">
+          {children}
+        </div>
       </div>
     </div>
   );

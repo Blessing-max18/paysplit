@@ -36,16 +36,11 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
       router.replace(`/verify-email?email=${encodeURIComponent(user.email)}`);
       return;
     }
-
-    if (!user.phone) {
-      router.replace('/onboarding/profile');
-      return;
-    }
   }, [mounted, isAuthenticated, user, pathname, router]);
 
   // Not ready, or redirecting away — keep showing the loader.
   if (!mounted || !isAuthenticated || isLoading || !user) return <Loading />;
-  if (!user.emailVerified || !user.phone) return <Loading />;
+  if (!user.emailVerified) return <Loading />;
 
   return <>{children}</>;
 }
