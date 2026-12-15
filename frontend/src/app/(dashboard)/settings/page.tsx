@@ -2,27 +2,30 @@
 
 import { useAuthStore } from '@/stores/auth-store';
 import { useWallets } from '@/hooks/use-wallets';
+import { useSalaryAccount } from '@/hooks/use-salary-account';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
-import { Select } from '@/components/ui/select';
-import { Button } from '@/components/ui/button';
-import { api } from '@/lib/api-client';
-import { toast } from 'sonner';
 import { useState } from 'react';
 import { Copy, ChevronRight } from 'lucide-react';
 import Link from 'next/link';
+import { toast } from 'sonner';
 import { formatNaira } from '@/lib/format';
 
 export default function SettingsPage() {
   const { user } = useAuthStore();
   const { data: wallets } = useWallets();
-  const [copied, setCopied] = useState(false);
+  const { data: salaryAccount } = useSalaryAccount();
   const [notifTab, setNotifTab] = useState<'push' | 'sms' | 'email'>('push');
 
+  const fullName = [user?.firstName, user?.lastName].filter(Boolean).join(' ') || '—';
+  const memberSince = user?.createdAt
+    ? new Date(user.createdAt).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })
+    : '—';
+
   const copyText = (text: string) => {
+    if (!text) return;
     navigator.clipboard.writeText(text);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+    toast.success('Copied');
   };
 
   const walletColors = [
@@ -56,9 +59,9 @@ export default function SettingsPage() {
               </div>
               <div>
                 <h2 className="text-lg font-semibold text-gray-850">
-                  {user?.firstName || 'Paul'} {user?.lastName || 'Clarke'}
+                  {fullName}
                 </h2>
-                <p className="text-sm text-gray-400">Tier 2</p>
+                <p className="text-sm text-gray-400">{user?.kycStatus === 'APPROVED' ? 'Verified' : 'Unverified'}</p>
               </div>
             </div>
 
@@ -66,15 +69,17 @@ export default function SettingsPage() {
               <div className="flex items-center justify-between">
                 <span className="text-xs text-gray-400">Account ID:</span>
                 <div className="flex items-center gap-2">
-                  <span className="text-sm font-medium text-gray-850">USER0842196</span>
-                  <button onClick={() => copyText('USER0842196')} className="cursor-pointer hover:bg-gray-100 p-1 rounded">
-                    <Copy className="w-3.5 h-3.5 text-gray-400" />
-                  </button>
+                  <span className="text-sm font-medium text-gray-850 font-mono">{user?.id?.slice(0, 8).toUpperCase() || '—'}</span>
+                  {user?.id && (
+                    <button onClick={() => copyText(user.id)} className="cursor-pointer hover:bg-gray-100 p-1 rounded">
+                      <Copy className="w-3.5 h-3.5 text-gray-400" />
+                    </button>
+                  )}
                 </div>
               </div>
               <div className="flex items-center justify-between">
                 <span className="text-xs text-gray-400">Member since:</span>
-                <span className="text-sm font-medium text-gray-850">January 2024</span>
+                <span className="text-sm font-medium text-gray-850">{memberSince}</span>
               </div>
             </div>
 
@@ -90,19 +95,21 @@ export default function SettingsPage() {
               <div>
                 <div className="flex items-center justify-between">
                   <p className="text-xs text-gray-400">Account Number:</p>
-                  <button onClick={() => copyText('1029384756')} className="cursor-pointer hover:bg-gray-100 p-1 rounded">
-                    <Copy className="w-3.5 h-3.5 text-gray-400" />
-                  </button>
+                  {salaryAccount?.accountNumber && (
+                    <button onClick={() => copyText(salaryAccount.accountNumber)} className="cursor-pointer hover:bg-gray-100 p-1 rounded">
+                      <Copy className="w-3.5 h-3.5 text-gray-400" />
+                    </button>
+                  )}
                 </div>
-                <p className="text-3xl font-bold text-gray-850 font-mono mt-1">1029384756</p>
+                <p className="text-3xl font-bold text-gray-850 font-mono mt-1">{salaryAccount?.accountNumber || 'Not provisioned'}</p>
               </div>
               <div>
                 <p className="text-xs text-gray-400">Account Name:</p>
-                <p className="text-sm font-semibold text-gray-850">{user?.firstName || 'Paul'} {user?.lastName || 'Clarke'}</p>
+                <p className="text-sm font-semibold text-gray-850">{fullName}</p>
               </div>
               <div>
                 <p className="text-xs text-gray-400">Bank Name:</p>
-                <p className="text-sm font-semibold text-gray-850">Providus Bank / PaySplit</p>
+                <p className="text-sm font-semibold text-gray-850">{salaryAccount?.bankName || 'Not provisioned'}</p>
               </div>
             </div>
           </Card>
@@ -111,11 +118,7 @@ export default function SettingsPage() {
           <div>
             <h3 className="text-base font-semibold text-gray-850 mb-3 px-1">Wallets</h3>
             <div className="space-y-2.5">
-              {(wallets || [
-                { id: '1', name: 'Dec Trip Fund', category: 'Vacation', balanceKobo: 22000000 },
-                { id: '2', name: 'Emergency Buffer', category: 'Emergency', balanceKobo: 22000000 },
-                { id: '3', name: 'Wealth Pocket', category: 'Investment', balanceKobo: 22000000 },
-              ]).map((wallet, i) => (
+              {(wallets && wallets.length > 0) && wallets.map((wallet, i) => (
                 <Link
                   key={wallet.id}
                   href={`/wallets/${wallet.id}`}
@@ -138,6 +141,11 @@ export default function SettingsPage() {
                   </div>
                 </Link>
               ))}
+              {(!wallets || wallets.length === 0) && (
+                <Link href="/wallets/new" className="block p-4 rounded-xl border border-dashed border-gray-200 text-center text-sm text-gray-500 hover:border-primary-300 hover:text-primary-600 transition-colors">
+                  No wallets yet — create your first wallet
+                </Link>
+              )}
             </div>
           </div>
 
@@ -159,24 +167,10 @@ export default function SettingsPage() {
           <Card>
             <h3 className="text-base font-semibold text-gray-850 mb-5">Personal details</h3>
             <div className="grid grid-cols-2 gap-4">
-              <Input label="First name" value={user?.firstName || 'Paul'} disabled />
-              <Input label="Last name" value={user?.lastName || 'clarke'} disabled />
-              <Input label="Email address" value={user?.email || 'paulclarke@gmail.com'} disabled />
-              <div>
-                <label className="block text-[13px] font-medium text-gray-700 mb-1.5">Phone Number</label>
-                <div className="flex gap-2">
-                  <div className="flex items-center gap-1 px-3 h-11 rounded-lg border border-gray-200 bg-white text-sm text-gray-600 shrink-0">
-                    +1
-                    <svg className="w-3 h-3 text-gray-400" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="M3 4.5l3 3 3-3" /></svg>
-                  </div>
-                  <input
-                    type="tel"
-                    value="345 567 4567"
-                    disabled
-                    className="flex-1 h-11 px-3.5 rounded-lg border border-gray-200 text-sm bg-white text-gray-600"
-                  />
-                </div>
-              </div>
+              <Input label="First name" value={user?.firstName || ''} disabled />
+              <Input label="Last name" value={user?.lastName || ''} disabled />
+              <Input label="Email address" value={user?.email || ''} disabled />
+              <Input label="Phone Number" value={user?.phone || 'Not set'} disabled />
             </div>
           </Card>
 
@@ -184,33 +178,12 @@ export default function SettingsPage() {
           <Card>
             <h3 className="text-base font-semibold text-gray-850 mb-5">Salary Income Source</h3>
             <div className="space-y-4">
-              <Input label="Employer" value="Talent Nation" disabled />
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-[13px] font-medium text-gray-700 mb-1.5">Monthly Salary Amount</label>
-                  <div className="flex gap-2">
-                    <div className="flex items-center gap-1 px-3 h-11 rounded-lg border border-gray-200 bg-white text-sm text-gray-600 shrink-0">
-                      NGN
-                      <svg className="w-3 h-3 text-gray-400" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="M3 4.5l3 3 3-3" /></svg>
-                    </div>
-                    <input
-                      type="text"
-                      value="₦850,000"
-                      disabled
-                      className="flex-1 h-11 px-3.5 rounded-lg border border-gray-200 text-sm bg-white text-gray-600"
-                    />
-                  </div>
-                </div>
-                <Select
-                  label="Expected Payday Day of Month"
-                  options={Array.from({ length: 31 }, (_, i) => ({
-                    value: String(i + 1),
-                    label: `${i + 1}${i === 0 ? 'st' : i === 1 ? 'nd' : i === 2 ? 'rd' : 'th'}`,
-                  }))}
-                  defaultValue="28"
-                  disabled
-                />
-              </div>
+              <Input
+                label="Expected Payday Day of Month"
+                value={user?.salaryDay ? `${user.salaryDay}${user.salaryDay === 1 ? 'st' : user.salaryDay === 2 ? 'nd' : user.salaryDay === 3 ? 'rd' : 'th'} of each month` : 'Not set'}
+                disabled
+              />
+              <Input label="Country" value={user?.country || 'Not set'} disabled />
             </div>
           </Card>
 

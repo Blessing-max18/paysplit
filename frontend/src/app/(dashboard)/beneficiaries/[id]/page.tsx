@@ -7,9 +7,9 @@ import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { formatNaira, formatDate } from '@/lib/format';
-import { ArrowLeft, ArrowUpRight, ArrowDownLeft, Copy } from 'lucide-react';
+import { ArrowLeft, ArrowUpRight, Copy } from 'lucide-react';
 import Link from 'next/link';
-import { useState } from 'react';
+import { toast } from 'sonner';
 
 export default function BeneficiaryDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -17,15 +17,18 @@ export default function BeneficiaryDetailPage() {
   const { data: beneficiary, isLoading } = useBeneficiary(id);
   const deleteBeneficiary = useDeleteBeneficiary();
   const { data: transactions } = useTransactions({});
-  const [copied, setCopied] = useState(false);
 
   if (isLoading) return <div className="h-64 bg-gray-100 rounded-xl animate-pulse" />;
   if (!beneficiary) return <div className="text-center py-12 text-gray-500">Beneficiary not found</div>;
 
+  const last4 = beneficiary.accountNumberLast4 || beneficiary.accountNumber?.slice(-4);
+  const transfers = (Array.isArray(transactions) ? transactions : (transactions as any)?.data || [])
+    .filter((t: any) => t.beneficiary?.accountNumberLast4 === last4);
+  const totalAllocated = transfers.reduce((s: number, t: any) => s + (t.amountKobo || 0), 0);
+
   const copyAccountNumber = () => {
     navigator.clipboard.writeText(beneficiary.accountNumber);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+    toast.success('Account number copied');
   };
 
   return (
@@ -64,25 +67,16 @@ export default function BeneficiaryDetailPage() {
                   <path d="M6 4l4 4-4 4" />
                 </svg>
               </div>
-              <p className="text-3xl font-bold text-gray-850 font-mono">{formatNaira(261000000)}</p>
-              <p className="text-xs text-gray-400 mt-1">Cumulative salary split</p>
+              <p className="text-3xl font-bold text-gray-850 font-mono">{formatNaira(totalAllocated)}</p>
+              <p className="text-xs text-gray-400 mt-1">Cumulative transfers</p>
             </div>
 
             {/* Linked Rule */}
             <div>
-              <h3 className="text-base font-semibold text-gray-850 mb-3">Linked Rule</h3>
-              <div className="border border-gray-200 rounded-xl p-5">
-                <p className="text-xs text-gray-500 mb-1">Allocation Method & Value</p>
-                <p className="text-xl font-bold text-gray-850 mb-4">20%</p>
-                <button className="w-full flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-medium text-primary-500 border border-primary-200 rounded-lg hover:bg-primary-50 cursor-pointer">
-                  <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M1 4v6a2 2 0 002 2h10a2 2 0 002-2V6a2 2 0 00-2-2H3a2 2 0 00-2 2z" />
-                    <path d="M1 6l7 4 7-4" />
-                  </svg>
-                  Reconfigure Rule
-                </button>
-                <p className="text-xs text-gray-400 mt-3">Last Modified: Nov, 21 2025</p>
-              </div>
+              <h3 className="text-base font-semibold text-gray-850 mb-3">Split Rules</h3>
+              <Link href="/rules" className="block border border-dashed border-gray-200 rounded-xl p-5 text-center text-sm text-gray-500 hover:border-primary-300 hover:text-primary-600 transition-colors">
+                Manage split rules for this destination
+              </Link>
             </div>
 
             {/* Account Details */}
@@ -98,7 +92,7 @@ export default function BeneficiaryDetailPage() {
               </div>
               <div>
                 <p className="text-xs text-gray-400 mb-0.5">Account Name:</p>
-                <p className="text-sm font-semibold text-gray-850">{beneficiary.name}</p>
+                <p className="text-sm font-semibold text-gray-850">{beneficiary.accountName || beneficiary.name}</p>
               </div>
               <div>
                 <p className="text-xs text-gray-400 mb-0.5">Bank Name:</p>
@@ -111,7 +105,7 @@ export default function BeneficiaryDetailPage() {
               {beneficiary.narration && (
                 <div>
                   <p className="text-xs text-gray-400 mb-0.5">Narration:</p>
-                  <p className="text-sm text-gray-600">{beneficiary.narration || 'Lorem ipsum dolor sit amet, consectetur adipiscing elit. Suspendisse'}</p>
+                  <p className="text-sm text-gray-600">{beneficiary.narration}</p>
                 </div>
               )}
             </div>
@@ -137,29 +131,35 @@ export default function BeneficiaryDetailPage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {[...Array(10)].map((_, i) => (
-                    <tr key={i} className="border-t border-gray-50 hover:bg-gray-50/50">
-                      <td className="px-5 py-3"><input type="checkbox" className="w-4 h-4 rounded border-gray-300" /></td>
-                      <td className="px-3 py-3 text-sm text-gray-600 font-mono text-xs">PAY-20261025-9901</td>
-                      <td className="px-3 py-3">
-                        <div className="flex items-center gap-2">
-                          <div className="w-6 h-6 rounded-full flex items-center justify-center bg-blue-50">
-                            <ArrowUpRight className="w-3 h-3 text-primary-500" />
+                  {transfers.length > 0 ? (
+                    transfers.map((t: any) => (
+                      <tr key={t.id} className="border-t border-gray-50 hover:bg-gray-50/50">
+                        <td className="px-5 py-3"><input type="checkbox" className="w-4 h-4 rounded border-gray-300" /></td>
+                        <td className="px-3 py-3 text-sm text-gray-600 font-mono text-xs">{t.id.slice(0, 12)}</td>
+                        <td className="px-3 py-3">
+                          <div className="flex items-center gap-2">
+                            <div className="w-6 h-6 rounded-full flex items-center justify-center bg-blue-50">
+                              <ArrowUpRight className="w-3 h-3 text-primary-500" />
+                            </div>
+                            <span className="text-xs text-gray-850 truncate max-w-[120px]">{t.beneficiary?.name || beneficiary.name}</span>
                           </div>
-                          <span className="text-xs text-gray-850 truncate max-w-[100px]">Transfer from Tal...</span>
-                        </div>
-                      </td>
-                      <td className="px-3 py-3">
-                        <span className="inline-flex px-2 py-0.5 rounded border border-gray-200 text-xs text-gray-600">Salary</span>
-                      </td>
-                      <td className="px-3 py-3 text-xs text-gray-500 whitespace-nowrap">Nov 21, 2025...</td>
-                      <td className="px-3 py-3"><Badge status="success">Success</Badge></td>
-                      <td className="px-3 py-3 text-right font-medium font-mono text-xs text-red-500">-₦850,000</td>
-                      <td className="px-3 py-3">
-                        <ArrowDownLeft className="w-3.5 h-3.5 text-gray-400" />
+                        </td>
+                        <td className="px-3 py-3">
+                          <span className="inline-flex px-2 py-0.5 rounded border border-gray-200 text-xs text-gray-600">{beneficiary.category}</span>
+                        </td>
+                        <td className="px-3 py-3 text-xs text-gray-500 whitespace-nowrap">{formatDate(t.createdAt)}</td>
+                        <td className="px-3 py-3"><Badge status={t.status === 'COMPLETED' ? 'success' : t.status.toLowerCase()}>{t.status}</Badge></td>
+                        <td className="px-3 py-3 text-right font-medium font-mono text-xs text-red-500">-{formatNaira(t.amountKobo)}</td>
+                        <td className="px-3 py-3" />
+                      </tr>
+                    ))
+                  ) : (
+                    <tr>
+                      <td colSpan={8} className="px-5 py-12 text-center text-gray-500 text-sm">
+                        No transfers yet
                       </td>
                     </tr>
-                  ))}
+                  )}
                 </tbody>
               </table>
             </div>

@@ -5,53 +5,72 @@ import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { ChevronRight, ChevronLeft, Search, Eye, Trash2, ArrowUpRight, ArrowDownLeft, Copy } from 'lucide-react';
 import Link from 'next/link';
+import { useParams } from 'next/navigation';
 import { useState } from 'react';
+import { useAdminUser } from '@/hooks/use-admin';
+import { formatNaira, formatDate } from '@/lib/format';
 
 type Tab = 'transactions' | 'split' | 'wallets' | 'beneficiary' | 'profile';
 
-const stats = [
-  { label: 'Active Wallet', value: '3', sub: 'Cumulative balance: NGN 2,780,000.00' },
-  { label: 'Saved Beneficiaries', value: '4', sub: 'Across 3 categories' },
-  { label: 'Active Split Rule', value: '3', sub: '' },
-  { label: 'Expected Salary Date', value: '25th of month', sub: '', isText: true },
-];
-
-const transactions = [
-  { ref: 'PAY-20261025-9901', dest: 'Dec Trip Fund Wallet', category: 'Savings', date: 'Nov 21, 2025 | 12:00PM', status: 'Success', amount: '-₦850,000', isCredit: false },
-  { ref: 'PAY-20261025-9901', dest: 'Transfer to Funke Adebayo', category: 'Food & Drinks', date: 'Nov 21, 2025 | 12:00PM', status: 'Success', amount: '-₦850,000', isCredit: false },
-  { ref: 'PAY-20261025-9901', dest: 'Transfer to Glory Adebayo', category: 'Family Support', date: 'Nov 21, 2025 | 12:00PM', status: 'Success', amount: '-₦850,000', isCredit: false },
-  { ref: 'PAY-20261025-9901', dest: 'Emergency Buffer Wallet', category: 'Emergency', date: 'Nov 21, 2025 | 12:00PM', status: 'Success', amount: '-₦850,000', isCredit: false },
-  { ref: 'PAY-20261025-9901', dest: 'Transfer from Talent Nation', category: 'Salary', date: 'Nov 21, 2025 | 12:00PM', status: 'Success', amount: '₦850,000', isCredit: true },
-  { ref: 'PAY-20261025-9901', dest: 'Dec Trip Fund Wallet', category: 'Savings', date: 'Nov 21, 2025 | 12:00PM', status: 'Success', amount: '-₦850,000', isCredit: false },
-  { ref: 'PAY-20261025-9901', dest: 'Transfer to Funke Adebayo', category: 'Food & Drinks', date: 'Nov 21, 2025 | 12:00PM', status: 'Success', amount: '-₦850,000', isCredit: false },
-  { ref: 'PAY-20261025-9901', dest: 'Transfer to Glory Adebayo', category: 'Family Support', date: 'Nov 21, 2025 | 12:00PM', status: 'Success', amount: '-₦850,000', isCredit: false },
-  { ref: 'PAY-20261025-9901', dest: 'Emergency Buffer Wallet', category: 'Emergency', date: 'Nov 21, 2025 | 12:00PM', status: 'Success', amount: '-₦850,000', isCredit: false },
-  { ref: 'PAY-20261025-9901', dest: 'Transfer from Talent Nation', category: 'Salary', date: 'Nov 21, 2025 | 12:00PM', status: 'Success', amount: '₦850,000', isCredit: true },
-];
-
-const splitRules = [
-  { name: "Mother's Monthly Allowance", dest: 'Mrs. Funke Adebayo (GTBank)', method: '₦50,000', date: 'Nov 21, 2025 | 12:00PM', allocated: '₦50,000' },
-  { name: 'Freelance Tax Allocation', dest: 'Tax & Compliance Reserve (wallet)', method: '15%', date: 'Nov 21, 2025 | 12:00PM', allocated: '₦37,500' },
-  { name: 'Emergency Fund', dest: 'Emergency Fund (wallet)', method: '10%', date: 'Nov 21, 2025 | 12:00PM', allocated: '₦45,000' },
-];
-
-const wallets = [
-  { name: 'Dec Trip Fund', category: 'Vacation', balance: '₦220,000', target: '₦1,500,000', percent: 30, color: 'from-blue-50 to-blue-100/50', iconBg: 'bg-blue-500' },
-  { name: 'Emergency Buffer', category: 'Emergency', balance: '₦220,000', target: '₦1,500,000', percent: 75, color: 'from-green-50 to-emerald-100/50', iconBg: 'bg-orange-500' },
-  { name: 'Wealth Pocket', category: 'Investment', balance: '₦220,000', target: '₦1,500,000', percent: 90, color: 'from-purple-50 to-violet-100/50', iconBg: 'bg-purple-500' },
-];
-
-const beneficiaries = [
-  { name: 'Funke Adebayo', bank: 'Zenith Bank PLC', account: '*****4857', category: 'Food & Drinks', nextSplit: 'Nov 25th' },
-  { name: 'Funke Adebayo', bank: 'Zenith Bank PLC', account: '*****4857', category: 'Food & Drinks', nextSplit: 'Nov 25th' },
-  { name: 'Funke Adebayo', bank: 'Zenith Bank PLC', account: '*****4857', category: 'Food & Drinks', nextSplit: 'Nov 25th' },
-  { name: 'Funke Adebayo', bank: 'Zenith Bank PLC', account: '*****4857', category: 'Food & Drinks', nextSplit: 'Nov 25th' },
+const walletStyles = [
+  { color: 'from-blue-50 to-blue-100/50', iconBg: 'bg-blue-500' },
+  { color: 'from-green-50 to-emerald-100/50', iconBg: 'bg-orange-500' },
+  { color: 'from-purple-50 to-violet-100/50', iconBg: 'bg-purple-500' },
 ];
 
 export default function AdminUserDetailPage() {
+  const { id } = useParams<{ id: string }>();
+  const { data } = useAdminUser(id);
   const [activeTab, setActiveTab] = useState<Tab>('transactions');
   const [page, setPage] = useState(1);
   const [txFilter, setTxFilter] = useState<'all' | 'wallet' | 'beneficiary'>('all');
+
+  const profile = data?.profile;
+  const fullName = profile ? `${profile.firstName} ${profile.lastName}` : '—';
+  const initials = profile ? `${profile.firstName?.[0] || ''}${profile.lastName?.[0] || ''}`.toUpperCase() : '';
+
+  const realWallets = data?.wallets || [];
+  const realBeneficiaries = data?.beneficiaries || [];
+  const realRules = data?.rules || [];
+  const activeRules = realRules.filter((r: any) => r.status === 'ACTIVE');
+
+  const stats = [
+    { label: 'Active Wallet', value: String(realWallets.length), sub: `Cumulative balance: ${formatNaira(realWallets.reduce((s: number, w: any) => s + Number(w.balanceKobo || 0), 0))}` },
+    { label: 'Saved Beneficiaries', value: String(realBeneficiaries.length), sub: '' },
+    { label: 'Active Split Rule', value: String(activeRules.length), sub: '' },
+    { label: 'Expected Salary Date', value: profile?.salaryDay ? `${profile.salaryDay}th of month` : 'Not set', sub: '', isText: true },
+  ];
+
+  const transactions = [
+    ...(data?.salaryPayments || []).map((p: any) => ({
+      ref: p.id.slice(0, 12), dest: 'Salary received', category: 'Salary',
+      date: formatDate(p.receivedAt), status: 'Success', amount: formatNaira(Number(p.amountKobo)), isCredit: true,
+    })),
+    ...(data?.executions || []).map((e: any) => ({
+      ref: e.id.slice(0, 12), dest: 'Split execution', category: 'Split',
+      date: formatDate(e.createdAt), status: e.status, amount: `-${formatNaira(Number(e.totalAllocatedKobo || 0))}`, isCredit: false,
+    })),
+  ];
+
+  const splitRules = realRules.map((r: any) => ({
+    name: r.name,
+    dest: (r.destination as any)?.name || r.destinationType,
+    method: r.method === 'PERCENT' ? `${r.percentage || 0}%` : formatNaira(r.amountKobo || 0),
+    date: formatDate(r.createdAt),
+    allocated: r.method === 'PERCENT' ? `${r.percentage || 0}%` : formatNaira(r.amountKobo || 0),
+  }));
+
+  const wallets = realWallets.map((w: any, i: number) => ({
+    name: w.name, category: w.category,
+    balance: formatNaira(Number(w.balanceKobo || 0)),
+    target: w.targetKobo ? formatNaira(Number(w.targetKobo)) : '—',
+    percent: w.targetKobo ? Math.min(100, Math.round((Number(w.balanceKobo || 0) / Number(w.targetKobo)) * 100)) : 0,
+    ...walletStyles[i % walletStyles.length],
+  }));
+
+  const beneficiaries = realBeneficiaries.map((b: any) => ({
+    name: b.name, bank: b.bankName, account: b.accountNumberMasked || '', category: b.category, nextSplit: '—',
+  }));
 
   const tabs: { key: Tab; label: string }[] = [
     { key: 'transactions', label: 'Transactions' },
@@ -72,7 +91,7 @@ export default function AdminUserDetailPage() {
             {' / '}
             <Link href="/admin/users" className="text-primary-500 hover:text-primary-600">Manage Users</Link>
             {' / '}
-            <span className="text-gray-500">Samuel Osie</span>
+            <span className="text-gray-500">{fullName}</span>
           </p>
         </div>
 
@@ -80,17 +99,19 @@ export default function AdminUserDetailPage() {
         <Card>
           <div className="flex items-center gap-5">
             <div className="w-16 h-16 rounded-full bg-gradient-to-br from-amber-200 to-orange-300 flex items-center justify-center text-xl font-bold text-white shrink-0">
-              SO
+              {initials}
             </div>
             <div>
               <div className="flex items-center gap-2.5">
-                <h2 className="text-2xl font-bold text-gray-850">Samuel Osie</h2>
-                <span className="inline-flex px-2 py-0.5 rounded text-[11px] font-medium text-green-600 bg-green-50 border border-green-200">Verified</span>
+                <h2 className="text-2xl font-bold text-gray-850">{fullName}</h2>
+                <span className={`inline-flex px-2 py-0.5 rounded text-[11px] font-medium border ${profile?.kycStatus === 'APPROVED' ? 'text-green-600 bg-green-50 border-green-200' : 'text-amber-600 bg-amber-50 border-amber-200'}`}>
+                  {profile?.kycStatus === 'APPROVED' ? 'Verified' : profile?.kycStatus || '—'}
+                </span>
               </div>
               <div className="flex items-center gap-4 mt-1">
-                <span className="text-sm text-gray-500">samuelosie@creativelabs.io</span>
-                <span className="text-sm text-gray-400">Country: Nigeria</span>
-                <span className="text-sm text-gray-400">Joined: 2026-02-14</span>
+                <span className="text-sm text-gray-500">{profile?.email}</span>
+                <span className="text-sm text-gray-400">Country: {profile?.country || '—'}</span>
+                <span className="text-sm text-gray-400">Joined: {profile?.createdAt ? formatDate(profile.createdAt) : '—'}</span>
               </div>
             </div>
           </div>
@@ -163,7 +184,7 @@ export default function AdminUserDetailPage() {
                 </tr>
               </thead>
               <tbody>
-                {transactions.map((tx, i) => (
+                {transactions.map((tx: any, i: number) => (
                   <tr key={i} className="border-t border-gray-50 hover:bg-gray-50/50">
                     <td className="px-6 py-3"><input type="checkbox" className="w-4 h-4 rounded border-gray-300" /></td>
                     <td className="px-4 py-3 font-mono text-xs text-gray-600">{tx.ref}</td>
@@ -227,7 +248,7 @@ export default function AdminUserDetailPage() {
                 </tr>
               </thead>
               <tbody>
-                {splitRules.map((rule, i) => (
+                {splitRules.map((rule: any, i: number) => (
                   <tr key={i} className="border-t border-gray-50 hover:bg-gray-50/50">
                     <td className="px-6 py-3.5"><input type="checkbox" className="w-4 h-4 rounded border-gray-300" /></td>
                     <td className="px-4 py-3.5 font-medium text-gray-850">{rule.name}</td>
@@ -248,7 +269,7 @@ export default function AdminUserDetailPage() {
         {activeTab === 'wallets' && (
           <>
             <div className="grid grid-cols-3 gap-5">
-              {wallets.map((w, i) => (
+              {wallets.map((w: any, i: number) => (
                 <div key={i} className={`bg-gradient-to-br ${w.color} rounded-2xl p-5 border border-gray-100`}>
                   <div className="flex items-start justify-between mb-5">
                     <div className="flex items-center gap-3">
@@ -309,7 +330,7 @@ export default function AdminUserDetailPage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {transactions.slice(0, 5).map((tx, i) => (
+                  {transactions.slice(0, 5).map((tx: any, i: number) => (
                     <tr key={i} className="border-t border-gray-50 hover:bg-gray-50/50">
                       <td className="px-6 py-3"><input type="checkbox" className="w-4 h-4 rounded border-gray-300" /></td>
                       <td className="px-4 py-3 font-mono text-xs text-gray-600">{tx.ref}</td>
@@ -375,7 +396,7 @@ export default function AdminUserDetailPage() {
                 </tr>
               </thead>
               <tbody>
-                {beneficiaries.map((b, i) => (
+                {beneficiaries.map((b: any, i: number) => (
                   <tr key={i} className="border-t border-gray-50 hover:bg-gray-50/50">
                     <td className="px-6 py-3.5"><input type="checkbox" className="w-4 h-4 rounded border-gray-300" /></td>
                     <td className="px-4 py-3.5 font-medium text-gray-850">{b.name}</td>
@@ -413,15 +434,15 @@ export default function AdminUserDetailPage() {
                       <p className="text-xs text-gray-400">Account Number:</p>
                       <Copy className="w-3.5 h-3.5 text-gray-400 cursor-pointer" />
                     </div>
-                    <p className="text-2xl font-bold text-gray-850 font-mono mt-1">1029384756</p>
+                    <p className="text-2xl font-bold text-gray-850 font-mono mt-1">{data?.salaryAccount?.accountNumber || 'Not provisioned'}</p>
                   </div>
                   <div>
                     <p className="text-xs text-gray-400">Account Name:</p>
-                    <p className="text-sm font-semibold text-gray-850">Paul Clarke</p>
+                    <p className="text-sm font-semibold text-gray-850">{fullName}</p>
                   </div>
                   <div>
                     <p className="text-xs text-gray-400">Bank Name:</p>
-                    <p className="text-sm font-semibold text-gray-850">Providus Bank / PaySplit</p>
+                    <p className="text-sm font-semibold text-gray-850">{data?.salaryAccount?.bankName || 'Not provisioned'}</p>
                   </div>
                 </div>
               </Card>
@@ -430,16 +451,16 @@ export default function AdminUserDetailPage() {
                 <h3 className="text-base font-semibold text-gray-850 mb-4">Other Details</h3>
                 <div className="border border-gray-200 rounded-xl p-4 space-y-3">
                   <div>
-                    <p className="text-xs text-gray-400">Salary Amount:</p>
-                    <p className="text-sm font-semibold text-gray-850">+234 803 ••• 1928</p>
-                  </div>
-                  <div>
                     <p className="text-xs text-gray-400">Phone Number:</p>
-                    <p className="text-sm font-semibold text-gray-850">+234 803 ••• 1928</p>
+                    <p className="text-sm font-semibold text-gray-850">{profile?.phone || 'Not set'}</p>
                   </div>
                   <div>
-                    <p className="text-xs text-gray-400">Government ID / BVN / NIN:</p>
-                    <p className="text-sm font-semibold text-gray-850">******4821</p>
+                    <p className="text-xs text-gray-400">Expected Payday:</p>
+                    <p className="text-sm font-semibold text-gray-850">{profile?.salaryDay ? `${profile.salaryDay}th of month` : 'Not set'}</p>
+                  </div>
+                  <div>
+                    <p className="text-xs text-gray-400">KYC Status:</p>
+                    <p className="text-sm font-semibold text-gray-850">{profile?.kycStatus || '—'}</p>
                   </div>
                 </div>
               </Card>

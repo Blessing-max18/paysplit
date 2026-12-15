@@ -3,9 +3,11 @@
 import Link from 'next/link';
 import Image from 'next/image';
 import { usePathname, useRouter } from 'next/navigation';
-import { Search, Bell, LogOut, Settings, ChevronDown, X, Copy, User } from 'lucide-react';
+import { Search, Bell, X, Copy } from 'lucide-react';
 import { useAuthStore } from '@/stores/auth-store';
-import { useState, useRef, useEffect } from 'react';
+import { useSalaryAccount } from '@/hooks/use-salary-account';
+import { useUnreadCount } from '@/hooks/use-notifications';
+import { useState } from 'react';
 import { toast } from 'sonner';
 
 const navLinks = [
@@ -19,11 +21,17 @@ export function Navbar() {
   const pathname = usePathname();
   const router = useRouter();
   const { user, logout } = useAuthStore();
+  const { data: salaryAccount } = useSalaryAccount();
+  const { data: unreadCount = 0 } = useUnreadCount();
   const [showProfile, setShowProfile] = useState(false);
   const [showSignOut, setShowSignOut] = useState(false);
 
+  const fullName = [user?.firstName, user?.lastName].filter(Boolean).join(' ') || 'Your account';
+  const accountNumber = salaryAccount?.accountNumber;
+
   const handleCopyAccount = () => {
-    navigator.clipboard.writeText('1029384756');
+    if (!accountNumber) return;
+    navigator.clipboard.writeText(accountNumber);
     toast.success('Account number copied');
   };
 
@@ -74,10 +82,12 @@ export function Navbar() {
             <button className="w-10 h-10 flex items-center justify-center rounded-full border border-gray-200 hover:bg-gray-50 transition-colors cursor-pointer">
               <Search className="w-[18px] h-[18px] text-gray-600" />
             </button>
-            <button className="w-10 h-10 flex items-center justify-center rounded-full border border-gray-200 hover:bg-gray-50 transition-colors relative cursor-pointer">
+            <Link href="/settings" className="w-10 h-10 flex items-center justify-center rounded-full border border-gray-200 hover:bg-gray-50 transition-colors relative cursor-pointer">
               <Bell className="w-[18px] h-[18px] text-gray-600" />
-              <span className="absolute top-1.5 right-1.5 w-2.5 h-2.5 bg-danger rounded-full border-2 border-white" />
-            </button>
+              {unreadCount > 0 && (
+                <span className="absolute top-1.5 right-1.5 w-2.5 h-2.5 bg-danger rounded-full border-2 border-white" />
+              )}
+            </Link>
 
             {/* Profile trigger */}
             <button
@@ -86,11 +96,11 @@ export function Navbar() {
             >
               <div className="w-7 h-7 bg-gradient-to-br from-amber-400 to-orange-500 rounded-full flex items-center justify-center">
                 <span className="text-[11px] font-bold text-white leading-none">
-                  {user?.firstName?.[0]?.toUpperCase() || 'P'}
+                  {user?.firstName?.[0]?.toUpperCase() || 'U'}
                 </span>
               </div>
               <span className="text-sm font-medium text-gray-700 hidden sm:block">
-                {user?.firstName || 'Paul'}
+                {user?.firstName || 'Account'}
               </span>
             </button>
           </div>
@@ -114,14 +124,14 @@ export function Navbar() {
             <div className="flex items-center gap-3 mb-5">
               <div className="w-11 h-11 bg-gradient-to-br from-amber-400 to-orange-500 rounded-full flex items-center justify-center">
                 <span className="text-base font-bold text-white">
-                  {user?.firstName?.[0]?.toUpperCase() || 'P'}
+                  {user?.firstName?.[0]?.toUpperCase() || 'U'}
                 </span>
               </div>
               <div>
                 <p className="text-sm font-semibold text-gray-850">
-                  {user?.firstName || 'Paul'} {user?.lastName || 'Clarke'}
+                  {fullName}
                 </p>
-                <p className="text-xs text-gray-400">Tier 1</p>
+                <p className="text-xs text-gray-400">{user?.email}</p>
               </div>
             </div>
 
@@ -130,24 +140,26 @@ export function Navbar() {
               <div>
                 <p className="text-[11px] text-gray-400 mb-0.5">Account Number:</p>
                 <div className="flex items-center gap-2">
-                  <p className="text-lg font-bold text-gray-850 font-mono">1029384756</p>
-                  <button
-                    onClick={handleCopyAccount}
-                    className="text-green-500 hover:text-green-600 cursor-pointer"
-                  >
-                    <Copy className="w-4 h-4" />
-                  </button>
+                  <p className="text-lg font-bold text-gray-850 font-mono">{accountNumber || 'Not provisioned'}</p>
+                  {accountNumber && (
+                    <button
+                      onClick={handleCopyAccount}
+                      className="text-green-500 hover:text-green-600 cursor-pointer"
+                    >
+                      <Copy className="w-4 h-4" />
+                    </button>
+                  )}
                 </div>
               </div>
               <div>
                 <p className="text-[11px] text-gray-400 mb-0.5">Account Name:</p>
                 <p className="text-sm font-medium text-gray-850">
-                  {user?.firstName || 'Paul'} {user?.lastName || 'Clarke'}
+                  {fullName}
                 </p>
               </div>
               <div>
                 <p className="text-[11px] text-gray-400 mb-0.5">Bank Name:</p>
-                <p className="text-sm font-medium text-gray-850">Providus Bank / PaySplit</p>
+                <p className="text-sm font-medium text-gray-850">{salaryAccount?.bankName || 'Not provisioned'}</p>
               </div>
             </div>
 

@@ -2,12 +2,10 @@
 
 import { useParams, useRouter } from 'next/navigation';
 import { useWallet, useDeleteWallet, useMoveToSalary } from '@/hooks/use-wallets';
-import { useTransactions } from '@/hooks/use-transactions';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import { formatNaira, formatDate } from '@/lib/format';
-import { ArrowLeft, Edit2, ChevronRight, ChevronLeft, Search, ArrowUpRight, ArrowDownLeft } from 'lucide-react';
+import { formatNaira } from '@/lib/format';
+import { ArrowLeft, Edit2, ChevronRight, Search } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
 import { Modal } from '@/components/ui/modal';
@@ -19,11 +17,9 @@ export default function WalletDetailPage() {
   const { data: wallet, isLoading } = useWallet(id);
   const deleteWallet = useDeleteWallet();
   const moveToSalary = useMoveToSalary();
-  const { data: transactions } = useTransactions({});
   const [showMoveModal, setShowMoveModal] = useState(false);
   const [moveAmount, setMoveAmount] = useState('');
   const [activityFilter, setActivityFilter] = useState<'all' | 'allocated' | 'moved'>('all');
-  const [page, setPage] = useState(1);
 
   if (isLoading) {
     return <div className="h-64 bg-gray-100 rounded-xl animate-pulse" />;
@@ -48,10 +44,9 @@ export default function WalletDetailPage() {
     }
   };
 
-  const targetKobo = wallet.targetKobo || 250000000;
-  const progress = Math.min(100, Math.round((wallet.balanceKobo / targetKobo) * 100));
-  const totalAllocated = wallet.balanceKobo + 100000000;
-  const totalMovedBack = 100000000;
+  const targetKobo = wallet.targetKobo || 0;
+  const progress = wallet.targetProgressPercent ?? (targetKobo > 0 ? Math.min(100, Math.round((wallet.balanceKobo / targetKobo) * 100)) : 0);
+  const linkedRule = wallet.rule;
 
   return (
     <div className="space-y-6">
@@ -106,19 +101,17 @@ export default function WalletDetailPage() {
           </div>
           <div className="border border-gray-200 rounded-xl p-4">
             <div className="flex items-center justify-between mb-3">
-              <span className="text-sm text-gray-500">Total Allocated</span>
-              <ChevronRight className="w-4 h-4 text-gray-400" />
+              <span className="text-sm text-gray-500">Target</span>
             </div>
-            <p className="text-2xl font-bold text-gray-850 font-mono">{formatNaira(totalAllocated)}</p>
-            <p className="text-xs text-gray-400 mt-1">Cumulative salary split</p>
+            <p className="text-2xl font-bold text-gray-850 font-mono">{targetKobo > 0 ? formatNaira(targetKobo) : '—'}</p>
+            <p className="text-xs text-gray-400 mt-1">Savings goal</p>
           </div>
           <div className="border border-gray-200 rounded-xl p-4">
             <div className="flex items-center justify-between mb-3">
-              <span className="text-sm text-gray-500">Total Moved back</span>
-              <ChevronRight className="w-4 h-4 text-gray-400" />
+              <span className="text-sm text-gray-500">Category</span>
             </div>
-            <p className="text-2xl font-bold text-gray-850 font-mono">{formatNaira(totalMovedBack)}</p>
-            <p className="text-xs text-gray-400 mt-1">Transferred to main salary</p>
+            <p className="text-2xl font-bold text-gray-850 capitalize">{wallet.category?.toLowerCase() || '—'}</p>
+            <p className="text-xs text-gray-400 mt-1">Wallet type</p>
           </div>
           <div className="border border-gray-200 rounded-xl p-4">
             <div className="mb-3">
@@ -139,22 +132,26 @@ export default function WalletDetailPage() {
         {/* Linked Rule section */}
         <div className="px-6 pb-6">
           <h3 className="text-base font-semibold text-gray-850 mb-3">Linked Rule</h3>
-          <div className="border border-gray-200 rounded-xl p-5 flex items-center justify-between">
-            <div>
-              <p className="text-xs text-gray-500 mb-1">Allocation Method/Value</p>
-              <p className="text-xl font-bold text-gray-850">20%</p>
+          {linkedRule ? (
+            <div className="border border-gray-200 rounded-xl p-5 flex items-center justify-between">
+              <div>
+                <p className="text-xs text-gray-500 mb-1">Allocation Method/Value</p>
+                <p className="text-xl font-bold text-gray-850">
+                  {linkedRule.method === 'PERCENT' ? `${linkedRule.percentage || 0}%` : formatNaira(linkedRule.amountKobo || 0)}
+                </p>
+              </div>
+              <div className="flex items-center gap-4">
+                <span className="text-sm text-gray-400">Status: {linkedRule.status}</span>
+                <Link href={`/rules/${linkedRule.id}`} className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-primary-500 border border-primary-200 rounded-lg hover:bg-primary-50 cursor-pointer">
+                  Reconfigure Rule
+                </Link>
+              </div>
             </div>
-            <div className="flex items-center gap-4">
-              <span className="text-sm text-gray-400">Last Modified: Nov, 21 2025</span>
-              <button className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-primary-500 border border-primary-200 rounded-lg hover:bg-primary-50 cursor-pointer">
-                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M1 4v6a2 2 0 002 2h10a2 2 0 002-2V6a2 2 0 00-2-2H3a2 2 0 00-2 2z" />
-                  <path d="M1 6l7 4 7-4" />
-                </svg>
-                Reconfigure Rule
-              </button>
-            </div>
-          </div>
+          ) : (
+            <Link href="/rules/new" className="block border border-dashed border-gray-200 rounded-xl p-5 text-center text-sm text-gray-500 hover:border-primary-300 hover:text-primary-600 transition-colors">
+              No rule linked to this wallet — create a split rule
+            </Link>
+          )}
         </div>
 
         {/* Transaction History */}
@@ -193,47 +190,13 @@ export default function WalletDetailPage() {
               </tr>
             </thead>
             <tbody>
-              {[...Array(5)].map((_, i) => (
-                <tr key={i} className="border-t border-gray-50 hover:bg-gray-50/50">
-                  <td className="px-6 py-3.5"><input type="checkbox" className="w-4 h-4 rounded border-gray-300" /></td>
-                  <td className="px-4 py-3.5 text-sm text-gray-600 font-mono">PAY-20261025-9901</td>
-                  <td className="px-4 py-3.5">
-                    <div className="flex items-center gap-2.5">
-                      <div className={`w-7 h-7 rounded-full flex items-center justify-center ${i === 4 ? 'bg-green-50' : 'bg-blue-50'}`}>
-                        {i === 4 ? <ArrowDownLeft className="w-3.5 h-3.5 text-green-500" /> : <ArrowUpRight className="w-3.5 h-3.5 text-primary-500" />}
-                      </div>
-                      <span className="text-sm text-gray-850">{i === 4 ? 'Split from Salary' : 'Dec Trip Fund Wallet'}</span>
-                    </div>
-                  </td>
-                  <td className="px-4 py-3.5">
-                    <span className="inline-flex px-2.5 py-0.5 rounded border border-gray-200 text-xs text-gray-600">{i === 4 ? 'Salary' : 'Savings'}</span>
-                  </td>
-                  <td className="px-4 py-3.5 text-sm text-gray-500">Nov 21, 2025 | 12:00PM</td>
-                  <td className="px-4 py-3.5"><Badge status="success">Success</Badge></td>
-                  <td className={`px-4 py-3.5 text-right font-medium font-mono ${i === 4 ? 'text-green-500' : 'text-red-500'}`}>
-                    {i === 4 ? '' : '-'}₦850,000
-                  </td>
-                  <td className="px-4 py-3.5">
-                    <ChevronRight className="w-4 h-4 text-gray-400" />
-                  </td>
-                </tr>
-              ))}
+              <tr>
+                <td colSpan={8} className="px-6 py-12 text-center text-gray-500 text-sm">
+                  No transactions yet
+                </td>
+              </tr>
             </tbody>
           </table>
-        </div>
-
-        {/* Pagination */}
-        <div className="flex items-center justify-between px-6 py-4 border-t border-gray-100">
-          <span className="text-xs text-gray-400">Showing 10 of 2,045 activity entries</span>
-          <div className="flex items-center gap-1">
-            <button className="w-8 h-8 flex items-center justify-center rounded-full border border-gray-200 text-gray-400 hover:bg-gray-50 cursor-pointer"><ChevronLeft className="w-4 h-4" /></button>
-            {[1, 2, 3, 4, 5].map((p) => (
-              <button key={p} onClick={() => setPage(p)} className={`w-8 h-8 flex items-center justify-center rounded-full text-sm font-medium cursor-pointer ${page === p ? 'bg-primary-500 text-white' : 'text-gray-600 hover:bg-gray-50'}`}>{p}</button>
-            ))}
-            <span className="text-gray-400 px-1">...</span>
-            <button className="w-8 h-8 flex items-center justify-center rounded-full text-sm font-medium text-gray-600 hover:bg-gray-50 cursor-pointer">10</button>
-            <button className="w-8 h-8 flex items-center justify-center rounded-full border border-gray-200 text-gray-400 hover:bg-gray-50 cursor-pointer"><ChevronRight className="w-4 h-4" /></button>
-          </div>
         </div>
       </Card>
 
