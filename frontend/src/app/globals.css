@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+/* Plan: Fintech salary-splitting app. Clean, trust-building. Blue primary with
+   warm neutrals. DM Sans display, Inter body. Generous white space, card-based. */
+
 @theme inline {
   /* Primary Blue palette from Figma */
   --color-primary-50: #EBF6FE;
@@ -14,43 +17,103 @@
   --color-primary-800: #144362;
   --color-primary-850: #0F324A;
 
-  /* Gray palette */
-  --color-gray-50: #F5F5F5;
-  --color-gray-100: #EBEBEB;
-  --color-gray-150: #E1E1E1;
-  --color-gray-200: #D7D7D7;
-  --color-gray-300: #C2C2C2;
-  --color-gray-400: #AEAEAE;
-  --color-gray-500: #9A9A9A;
-  --color-gray-600: #7C7C7C;
-  --color-gray-700: #5F5F5F;
-  --color-gray-800: #414141;
-  --color-gray-850: #323232;
+  /* Gray palette — slight blue bias toward the primary */
+  --color-gray-50: #F5F6F7;
+  --color-gray-100: #EBECED;
+  --color-gray-150: #E1E2E4;
+  --color-gray-200: #D7D8DA;
+  --color-gray-300: #C2C3C6;
+  --color-gray-400: #AEAFB2;
+  --color-gray-500: #9A9B9E;
+  --color-gray-600: #7C7D80;
+  --color-gray-700: #5F6063;
+  --color-gray-800: #414245;
+  --color-gray-850: #323335;
 
-  /* Accent colors */
+  /* Accent / status colors */
   --color-success: #34C759;
+  --color-success-light: #E8F9ED;
   --color-danger: #FF383C;
+  --color-danger-light: #FFF0F0;
   --color-warning: #FF9538;
+  --color-warning-light: #FFF5EB;
 
-  /* Semantic */
+  /* Semantic surfaces */
   --color-background: #FFFFFF;
-  --color-surface: #F7F7F7;
-  --color-surface-alt: #FBFBFB;
-  --color-foreground: #000000;
+  --color-surface: #F7F8F9;
+  --color-surface-alt: #FBFBFC;
+  --color-foreground: #0F324A;
+  --color-muted: #7C7D80;
 
   /* Fonts */
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-display: "DM Sans", var(--font-geist-sans), system-ui, sans-serif;
+  --font-sans: "Inter", var(--font-geist-sans), system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", var(--font-geist-mono), ui-monospace, monospace;
 }
 
-body {
-  background: var(--color-background);
-  color: var(--color-foreground);
-  font-family: var(--font-sans), Arial, Helvetica, sans-serif;
-}
+@layer base {
+  html {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
 
-input:focus,
-select:focus,
-textarea:focus {
-  outline: none;
+  body {
+    background: var(--color-background);
+    color: var(--color-foreground);
+    font-family: var(--font-sans);
+    font-size: 14px;
+    line-height: 1.6;
+  }
+
+  h1, h2, h3, h4 {
+    font-family: var(--font-display);
+    text-wrap: balance;
+    line-height: 1.25;
+  }
+
+  /* Tabular numbers for money, dates, table data */
+  .tabular-nums,
+  td, th,
+  [data-money] {
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Focus ring */
+  :focus-visible {
+    outline: 2px solid var(--color-primary-500);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+
+  input:focus,
+  select:focus,
+  textarea:focus {
+    outline: none;
+  }
+
+  /* Reduced motion */
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+
+  /* Scrollbar styling */
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: var(--color-gray-300);
+    border-radius: 3px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: var(--color-gray-400);
+  }
 }

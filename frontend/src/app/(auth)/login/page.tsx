@@ -8,7 +8,7 @@ import { useRouter } from 'next/navigation';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
-import { Eye, EyeOff } from 'lucide-react';
+import { Eye, EyeOff, X } from 'lucide-react';
 import { useState } from 'react';
 
 const schema = z.object({
@@ -34,23 +34,33 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="bg-white rounded-2xl p-8 shadow-xl">
-      <div className="text-center mb-6">
-        <div className="w-12 h-12 bg-primary-500 rounded-full flex items-center justify-center mx-auto mb-4">
-          <svg width="20" height="20" viewBox="0 0 14 14" fill="none">
-            <path d="M7 0L14 7L7 14L0 7L7 0Z" fill="white" />
+    <div className="bg-white rounded-2xl p-8 shadow-2xl shadow-black/20 relative">
+      {/* Close button */}
+      <button
+        onClick={() => router.push('/')}
+        className="absolute top-4 right-4 w-8 h-8 flex items-center justify-center rounded-full text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors cursor-pointer"
+      >
+        <X className="w-4 h-4" />
+      </button>
+
+      {/* Logo + Heading */}
+      <div className="text-center mb-7">
+        <div className="w-14 h-14 bg-primary-500 rounded-2xl flex items-center justify-center mx-auto mb-5 shadow-lg shadow-primary-500/30">
+          <svg width="22" height="22" viewBox="0 0 16 16" fill="none">
+            <path d="M8 2L14 8L8 14L2 8L8 2Z" fill="white" />
           </svg>
         </div>
         <h1 className="text-xl font-semibold text-gray-850">Welcome back!</h1>
-        <p className="text-sm text-gray-500 mt-1">Please enter your details to sign in.</p>
+        <p className="text-sm text-muted mt-1.5">Please enter your details, to log in to your account</p>
       </div>
 
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
         <Input
-          label="Enter your email"
+          label="Email"
           type="email"
-          placeholder="email@example.com"
+          placeholder="Enter your email"
           error={errors.email?.message}
+          autoComplete="email"
           {...register('email')}
         />
 
@@ -58,38 +68,40 @@ export default function LoginPage() {
           <Input
             label="Password"
             type={showPassword ? 'text' : 'password'}
-            placeholder="••••••••"
+            placeholder="••••••"
             error={errors.password?.message}
+            autoComplete="current-password"
             {...register('password')}
           />
           <button
             type="button"
             onClick={() => setShowPassword(!showPassword)}
-            className="absolute right-3 top-[38px] text-gray-400 hover:text-gray-600 cursor-pointer"
+            className="absolute right-3 top-[34px] text-gray-400 hover:text-gray-600 transition-colors cursor-pointer p-1"
+            tabIndex={-1}
           >
             {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
           </button>
         </div>
 
         <div className="flex items-center justify-between">
-          <label className="flex items-center gap-2 text-sm text-gray-600">
-            <input type="checkbox" className="rounded border-gray-300" />
+          <label className="flex items-center gap-2 text-[13px] text-gray-600 cursor-pointer select-none">
+            <input type="checkbox" className="w-4 h-4 rounded border-gray-300 text-primary-500 focus:ring-primary-500/20" />
             Remember for 30 days
           </label>
-          <Link href="/forgot-password" className="text-sm text-primary-500 hover:text-primary-600">
+          <Link href="/forgot-password" className="text-[13px] text-primary-500 hover:text-primary-600 font-medium">
             Forgot password
           </Link>
         </div>
 
-        <Button type="submit" className="w-full" loading={login.isPending}>
-          Log in
+        <Button type="submit" className="w-full" size="lg" loading={login.isPending}>
+          Confirm
         </Button>
       </form>
 
-      <p className="text-center text-sm text-gray-500 mt-6">
+      <p className="text-center text-sm text-muted mt-7">
         Don&apos;t have an account?{' '}
-        <Link href="/signup" className="text-primary-500 hover:text-primary-600 font-medium">
-          Sign Up
+        <Link href="/signup" className="text-primary-500 hover:text-primary-600 font-semibold">
+          Create One
         </Link>
       </p>
     </div>

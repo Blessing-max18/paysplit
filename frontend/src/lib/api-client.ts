@@ -1,12 +1,33 @@
 import axios, { AxiosError, InternalAxiosRequestConfig } from 'axios';
 import { useAuthStore } from '@/stores/auth-store';
+import { handleMockRequest } from './mock-api';
 
 const API_BASE = `${process.env.NEXT_PUBLIC_API_URL}/api/v1`;
+const USE_MOCKS = process.env.NEXT_PUBLIC_USE_MOCKS === 'true';
 
 export const api = axios.create({
   baseURL: API_BASE,
   headers: { 'Content-Type': 'application/json' },
 });
+
+if (USE_MOCKS) {
+  api.interceptors.request.use(async (config) => {
+    const mockResponse = await handleMockRequest(config);
+    return Promise.reject({
+      __MOCK__: true,
+      response: mockResponse,
+      config,
+    });
+  });
+
+  api.interceptors.response.use(
+    (response) => response,
+    (error) => {
+      if (error?.__MOCK__) return Promise.resolve(error.response);
+      return Promise.reject(error);
+    },
+  );
+}
 
 let isRefreshing = false;
 let failedQueue: Array<{

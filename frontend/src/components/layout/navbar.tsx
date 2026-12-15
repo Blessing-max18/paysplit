@@ -1,10 +1,12 @@
 'use client';
 
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
-import { Search, Bell, LogOut } from 'lucide-react';
+import Image from 'next/image';
+import { usePathname, useRouter } from 'next/navigation';
+import { Search, Bell, LogOut, Settings, ChevronDown, X, Copy, User } from 'lucide-react';
 import { useAuthStore } from '@/stores/auth-store';
-import { useState } from 'react';
+import { useState, useRef, useEffect } from 'react';
+import { toast } from 'sonner';
 
 const navLinks = [
   { href: '/dashboard', label: 'Dashboard' },
@@ -15,87 +17,189 @@ const navLinks = [
 
 export function Navbar() {
   const pathname = usePathname();
+  const router = useRouter();
   const { user, logout } = useAuthStore();
   const [showProfile, setShowProfile] = useState(false);
+  const [showSignOut, setShowSignOut] = useState(false);
 
-  const initials = user
-    ? `${user.firstName?.[0] || ''}${user.lastName?.[0] || ''}`.toUpperCase()
-    : 'U';
+  const handleCopyAccount = () => {
+    navigator.clipboard.writeText('1029384756');
+    toast.success('Account number copied');
+  };
+
+  const handleSignOut = () => {
+    logout();
+    setShowSignOut(false);
+    setShowProfile(false);
+    router.push('/login');
+  };
 
   return (
-    <header className="sticky top-0 z-40 bg-white border-b border-gray-100">
-      <div className="max-w-[1440px] mx-auto flex items-center justify-between h-16 px-6 lg:px-9">
-        <div className="flex items-center gap-2">
-          <div className="w-7 h-7 bg-primary-500 rounded-full flex items-center justify-center">
-            <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
-              <path d="M7 0L14 7L7 14L0 7L7 0Z" fill="white" />
-            </svg>
-          </div>
-          <span className="text-lg font-semibold text-gray-850">Paysplit</span>
-        </div>
+    <>
+      <header className="sticky top-0 z-40 bg-white border-b border-gray-100">
+        <div className="max-w-[1440px] mx-auto flex items-center justify-between h-[60px] px-6 lg:px-9">
+          {/* Logo */}
+          <Link href="/dashboard" className="flex items-center gap-2 group">
+            <Image src="/images/logo-icon.svg" alt="PaySplit" width={28} height={28} />
+            <span className="text-base font-semibold text-gray-850">Paysplit</span>
+          </Link>
 
-        <nav className="hidden md:flex items-center">
-          {navLinks.map((link) => {
-            const isActive =
-              pathname === link.href || pathname.startsWith(link.href + '/');
-            return (
-              <Link
-                key={link.href}
-                href={link.href}
-                className={`px-3 py-2 text-sm font-medium transition-colors relative
-                  ${isActive
-                    ? 'text-primary-500'
-                    : 'text-gray-600 hover:text-gray-850'
-                  }`}
-              >
-                {link.label}
-                {isActive && (
-                  <span className="absolute bottom-0 left-3 right-3 h-0.5 bg-primary-500 rounded-full" />
-                )}
-              </Link>
-            );
-          })}
-        </nav>
+          {/* Primary nav — centered */}
+          <nav className="hidden md:flex items-center h-full">
+            {navLinks.map((link) => {
+              const isActive =
+                pathname === link.href ||
+                (link.href !== '/dashboard' && pathname.startsWith(link.href));
+              return (
+                <Link
+                  key={link.href}
+                  href={link.href}
+                  className={`relative px-4 h-full inline-flex items-center text-sm font-medium transition-colors
+                    ${isActive
+                      ? 'text-gray-850'
+                      : 'text-gray-500 hover:text-gray-800'
+                    }`}
+                >
+                  {link.label}
+                  {isActive && (
+                    <span className="absolute bottom-0 left-4 right-4 h-[2.5px] bg-primary-500 rounded-t-full" />
+                  )}
+                </Link>
+              );
+            })}
+          </nav>
 
-        <div className="flex items-center gap-2">
-          <button className="w-10 h-10 flex items-center justify-center rounded-lg hover:bg-gray-50 cursor-pointer">
-            <Search className="w-5 h-5 text-gray-600" />
-          </button>
-          <button className="w-10 h-10 flex items-center justify-center rounded-lg hover:bg-gray-50 relative cursor-pointer">
-            <Bell className="w-5 h-5 text-gray-600" />
-          </button>
-          <div className="relative">
+          {/* Right utilities */}
+          <div className="flex items-center gap-2">
+            <button className="w-10 h-10 flex items-center justify-center rounded-full border border-gray-200 hover:bg-gray-50 transition-colors cursor-pointer">
+              <Search className="w-[18px] h-[18px] text-gray-600" />
+            </button>
+            <button className="w-10 h-10 flex items-center justify-center rounded-full border border-gray-200 hover:bg-gray-50 transition-colors relative cursor-pointer">
+              <Bell className="w-[18px] h-[18px] text-gray-600" />
+              <span className="absolute top-1.5 right-1.5 w-2.5 h-2.5 bg-danger rounded-full border-2 border-white" />
+            </button>
+
+            {/* Profile trigger */}
             <button
-              onClick={() => setShowProfile(!showProfile)}
-              className="flex items-center gap-2 px-3 py-1.5 rounded-lg hover:bg-gray-50 cursor-pointer"
+              onClick={() => setShowProfile(true)}
+              className="flex items-center gap-2 px-3 py-1.5 rounded-full border border-gray-200 hover:bg-gray-50 transition-colors cursor-pointer ml-1"
             >
-              <div className="w-6 h-6 bg-primary-800 rounded-full flex items-center justify-center">
-                <span className="text-[10px] font-medium text-white">{initials}</span>
+              <div className="w-7 h-7 bg-gradient-to-br from-amber-400 to-orange-500 rounded-full flex items-center justify-center">
+                <span className="text-[11px] font-bold text-white leading-none">
+                  {user?.firstName?.[0]?.toUpperCase() || 'P'}
+                </span>
               </div>
-              <span className="text-sm text-gray-700 hidden sm:block">
-                {user?.firstName || 'User'}
+              <span className="text-sm font-medium text-gray-700 hidden sm:block">
+                {user?.firstName || 'Paul'}
               </span>
             </button>
-            {showProfile && (
-              <div className="absolute right-0 top-12 w-48 bg-white rounded-lg shadow-lg border border-gray-100 py-1 z-50">
-                <Link
-                  href="/settings"
-                  className="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-50"
-                  onClick={() => setShowProfile(false)}
-                >
-                  Settings
-                </Link>
-                <button
-                  onClick={() => { logout(); setShowProfile(false); }}
-                  className="w-full text-left px-4 py-2 text-sm text-danger hover:bg-gray-50 flex items-center gap-2 cursor-pointer"
-                >
-                  <LogOut className="w-4 h-4" /> Sign out
-                </button>
-              </div>
-            )}
           </div>
         </div>
-      </div>
-    </header>
+      </header>
+
+      {/* Profile Modal — top-right positioned */}
+      {showProfile && (
+        <div className="fixed inset-0 z-50">
+          <div className="absolute inset-0 bg-black/30 backdrop-blur-[2px]" onClick={() => setShowProfile(false)} />
+          <div className="absolute top-[70px] right-6 lg:right-9 bg-white rounded-2xl shadow-2xl w-[340px] p-6 z-10">
+            {/* Close */}
+            <button
+              onClick={() => setShowProfile(false)}
+              className="absolute top-4 right-4 w-8 h-8 flex items-center justify-center rounded-full hover:bg-gray-100 transition-colors cursor-pointer"
+            >
+              <X className="w-4 h-4 text-gray-500" />
+            </button>
+
+            {/* User info */}
+            <div className="flex items-center gap-3 mb-5">
+              <div className="w-11 h-11 bg-gradient-to-br from-amber-400 to-orange-500 rounded-full flex items-center justify-center">
+                <span className="text-base font-bold text-white">
+                  {user?.firstName?.[0]?.toUpperCase() || 'P'}
+                </span>
+              </div>
+              <div>
+                <p className="text-sm font-semibold text-gray-850">
+                  {user?.firstName || 'Paul'} {user?.lastName || 'Clarke'}
+                </p>
+                <p className="text-xs text-gray-400">Tier 1</p>
+              </div>
+            </div>
+
+            {/* Account details */}
+            <div className="space-y-3.5 mb-6">
+              <div>
+                <p className="text-[11px] text-gray-400 mb-0.5">Account Number:</p>
+                <div className="flex items-center gap-2">
+                  <p className="text-lg font-bold text-gray-850 font-mono">1029384756</p>
+                  <button
+                    onClick={handleCopyAccount}
+                    className="text-green-500 hover:text-green-600 cursor-pointer"
+                  >
+                    <Copy className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
+              <div>
+                <p className="text-[11px] text-gray-400 mb-0.5">Account Name:</p>
+                <p className="text-sm font-medium text-gray-850">
+                  {user?.firstName || 'Paul'} {user?.lastName || 'Clarke'}
+                </p>
+              </div>
+              <div>
+                <p className="text-[11px] text-gray-400 mb-0.5">Bank Name:</p>
+                <p className="text-sm font-medium text-gray-850">Providus Bank / PaySplit</p>
+              </div>
+            </div>
+
+            {/* Actions */}
+            <div className="flex gap-3">
+              <button
+                onClick={() => {
+                  setShowProfile(false);
+                  setShowSignOut(true);
+                }}
+                className="flex-1 px-4 py-2.5 rounded-full border border-gray-200 text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors cursor-pointer"
+              >
+                Log Out
+              </button>
+              <Link
+                href="/settings"
+                onClick={() => setShowProfile(false)}
+                className="flex-1 px-4 py-2.5 rounded-full bg-primary-500 text-sm font-medium text-white text-center hover:bg-primary-600 transition-colors"
+              >
+                View Profile
+              </Link>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Sign Out Confirmation — top-right positioned */}
+      {showSignOut && (
+        <div className="fixed inset-0 z-50">
+          <div className="absolute inset-0 bg-black/30 backdrop-blur-[2px]" onClick={() => setShowSignOut(false)} />
+          <div className="absolute top-[70px] right-6 lg:right-9 bg-white rounded-2xl shadow-2xl w-[340px] p-6 z-10">
+            <p className="text-base font-semibold text-gray-850 mb-1">Sign out of Paysplit?</p>
+            <p className="text-sm text-gray-500 mb-5">
+              If you sign out, You&apos;ll need to sign in again to access your account.
+            </p>
+            <div className="flex gap-3">
+              <button
+                onClick={() => setShowSignOut(false)}
+                className="flex-1 px-4 py-2.5 rounded-full border border-gray-200 text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={handleSignOut}
+                className="flex-1 px-4 py-2.5 rounded-full bg-primary-500 text-sm font-medium text-white hover:bg-primary-600 transition-colors cursor-pointer"
+              >
+                Sign out
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </>
   );
 }

@@ -1,9 +1,16 @@
+import { LandingPage } from '@/components/landing/landing-page';
+
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="min-h-screen bg-primary-850 flex items-center justify-center relative">
-      <div className="absolute inset-0 bg-gradient-to-br from-primary-850 via-primary-800 to-primary-700 opacity-90" />
-      <div className="relative z-10 w-full max-w-md mx-4">
-        {children}
+    <div className="min-h-screen relative">
+      {/* Landing page as background */}
+      <LandingPage />
+
+      {/* Modal overlay */}
+      <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center px-4 py-8">
+        <div className="w-full max-w-[420px]">
+          {children}
+        </div>
       </div>
     </div>
   );

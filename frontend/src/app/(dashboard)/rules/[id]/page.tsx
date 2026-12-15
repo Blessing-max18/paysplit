@@ -6,7 +6,8 @@ import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { formatNaira, formatDate, bpsToPercent } from '@/lib/format';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, Edit2, Trash2 } from 'lucide-react';
+import Link from 'next/link';
 
 export default function RuleDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -20,55 +21,84 @@ export default function RuleDetailPage() {
   if (!rule) return <div className="text-center py-12 text-gray-500">Rule not found</div>;
 
   return (
-    <div className="max-w-2xl mx-auto space-y-6">
-      <div className="flex items-center gap-3">
-        <button onClick={() => router.back()} className="p-2 hover:bg-gray-100 rounded-lg cursor-pointer">
-          <ArrowLeft className="w-5 h-5 text-gray-600" />
-        </button>
-        <div className="flex-1">
-          <h1 className="text-2xl font-semibold text-gray-850">{rule.name}</h1>
-          <Badge status={rule.status}>{rule.status}</Badge>
+    <div className="space-y-6">
+      {/* Header */}
+      <div>
+        <h1 className="text-2xl font-semibold text-gray-850">Split Rules</h1>
+        <p className="text-sm text-gray-400 mt-0.5">
+          <Link href="/dashboard" className="text-primary-500 hover:text-primary-600">Dashboard</Link>
+          {' / '}
+          <Link href="/rules" className="text-primary-500 hover:text-primary-600">Split Rules</Link>
+          {' / '}
+          <span className="text-gray-500">{rule.name}</span>
+        </p>
+      </div>
+
+      <Card padding={false}>
+        {/* Top bar */}
+        <div className="flex items-center justify-between p-6 pb-4">
+          <div className="flex items-center gap-3">
+            <button onClick={() => router.push('/rules')} className="p-1 hover:bg-gray-100 rounded-lg cursor-pointer">
+              <ArrowLeft className="w-5 h-5 text-gray-600" />
+            </button>
+            <div>
+              <h2 className="text-lg font-semibold text-gray-850">{rule.name}</h2>
+              <Badge status={rule.status} className="mt-1">{rule.status}</Badge>
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            <button className="flex items-center gap-2 px-4 py-2 text-sm text-gray-600 hover:bg-gray-50 rounded-lg cursor-pointer border border-gray-200">
+              <Edit2 className="w-4 h-4" />
+              Edit Rule
+            </button>
+          </div>
         </div>
-      </div>
 
-      <Card>
-        <dl className="space-y-4">
-          <div className="flex justify-between">
-            <dt className="text-sm text-gray-500">Destination</dt>
-            <dd className="text-sm font-medium text-gray-850">{rule.wallet?.name || rule.beneficiary?.name}</dd>
+        {/* Details grid */}
+        <div className="grid grid-cols-2 gap-4 px-6 pb-6">
+          <div className="border border-gray-200 rounded-xl p-4">
+            <p className="text-xs text-gray-500 mb-1">Destination</p>
+            <p className="text-sm font-semibold text-gray-850">{rule.wallet?.name || rule.beneficiary?.name || '—'}</p>
+            <p className="text-xs text-gray-400 mt-0.5">{rule.wallet ? 'Wallet' : 'Beneficiary'}</p>
           </div>
-          <div className="flex justify-between">
-            <dt className="text-sm text-gray-500">Method</dt>
-            <dd className="text-sm font-medium text-gray-850">
+          <div className="border border-gray-200 rounded-xl p-4">
+            <p className="text-xs text-gray-500 mb-1">Allocation Method/Value</p>
+            <p className="text-xl font-bold text-gray-850">
               {rule.method === 'fixed' ? formatNaira(rule.amountKobo || 0) : bpsToPercent(rule.percentBps || 0)}
-            </dd>
+            </p>
           </div>
-          <div className="flex justify-between">
-            <dt className="text-sm text-gray-500">Priority</dt>
-            <dd className="text-sm font-medium text-gray-850">{rule.priority}</dd>
+          <div className="border border-gray-200 rounded-xl p-4">
+            <p className="text-xs text-gray-500 mb-1">Priority</p>
+            <p className="text-sm font-semibold text-gray-850">{rule.priority}</p>
           </div>
-          <div className="flex justify-between">
-            <dt className="text-sm text-gray-500">Created</dt>
-            <dd className="text-sm text-gray-600">{formatDate(rule.createdAt)}</dd>
+          <div className="border border-gray-200 rounded-xl p-4">
+            <p className="text-xs text-gray-500 mb-1">Date Created</p>
+            <p className="text-sm font-semibold text-gray-850">{formatDate(rule.createdAt)}</p>
           </div>
-        </dl>
-      </Card>
+        </div>
 
-      <div className="flex gap-3">
-        {rule.status === 'active' ? (
-          <Button variant="outline" onClick={() => pauseRule.mutate(id)}>Pause Rule</Button>
-        ) : (
-          <Button onClick={() => activateRule.mutate(id)}>Activate Rule</Button>
-        )}
-        <Button
-          variant="danger"
-          onClick={() => {
-            if (confirm('Delete this rule?')) deleteRule.mutate(id, { onSuccess: () => router.push('/rules') });
-          }}
-        >
-          Delete Rule
-        </Button>
-      </div>
+        {/* Actions */}
+        <div className="flex items-center gap-3 px-6 pb-6">
+          {rule.status === 'active' ? (
+            <Button variant="outline" onClick={() => pauseRule.mutate(id)}>
+              Pause Rule
+            </Button>
+          ) : (
+            <Button onClick={() => activateRule.mutate(id)}>
+              Activate Rule
+            </Button>
+          )}
+          <button
+            onClick={() => {
+              if (confirm('Delete this rule?')) deleteRule.mutate(id, { onSuccess: () => router.push('/rules') });
+            }}
+            className="flex items-center gap-2 px-4 py-2 text-sm text-red-500 hover:bg-red-50 rounded-lg cursor-pointer border border-red-200"
+          >
+            <Trash2 className="w-4 h-4" />
+            Delete Rule
+          </button>
+        </div>
+      </Card>
     </div>
   );
 }

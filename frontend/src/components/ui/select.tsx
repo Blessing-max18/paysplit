@@ -17,10 +17,11 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
             {label}
           </label>
         )}
+        <div className="relative">
         <select
           ref={ref}
           id={selectId}
-          className={`w-full h-11 px-3.5 rounded-lg border text-sm transition-colors appearance-none bg-white
+          className={`w-full h-11 px-3.5 pr-10 rounded-lg border text-sm transition-colors appearance-none bg-white
             ${error
               ? 'border-danger focus:border-danger focus:ring-1 focus:ring-danger'
               : 'border-gray-200 focus:border-primary-500 focus:ring-1 focus:ring-primary-500'
@@ -38,6 +39,10 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
             </option>
           ))}
         </select>
+          <svg className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M4 6l4 4 4-4" />
+          </svg>
+        </div>
         {error && <p className="text-xs text-danger">{error}</p>}
       </div>
     );

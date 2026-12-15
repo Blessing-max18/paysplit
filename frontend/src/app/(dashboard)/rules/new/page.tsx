@@ -12,6 +12,8 @@ import { Select } from '@/components/ui/select';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { useState, Suspense } from 'react';
+import { ArrowLeft, Wallet, Users } from 'lucide-react';
+import Link from 'next/link';
 
 const schema = z.object({
   name: z.string().min(1, 'Rule name is required'),
@@ -24,14 +26,17 @@ function NewRuleContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const preselectedWalletId = searchParams.get('walletId');
+  const preselectedBeneficiaryId = searchParams.get('beneficiaryId');
   const createRule = useCreateRule();
   const { data: wallets } = useWallets();
   const { data: beneficiaries } = useBeneficiaries();
 
-  const [destType, setDestType] = useState<'wallet' | 'beneficiary'>('wallet');
-  const [destId, setDestId] = useState(preselectedWalletId || '');
+  const [destType, setDestType] = useState<'wallet' | 'beneficiary'>(
+    preselectedBeneficiaryId ? 'beneficiary' : 'wallet'
+  );
+  const [destId, setDestId] = useState(preselectedWalletId || preselectedBeneficiaryId || '');
 
-  const { register, handleSubmit, watch, formState: { errors } } = useForm<z.infer<typeof schema>>({
+  const { register, handleSubmit, watch, setValue, formState: { errors } } = useForm<z.infer<typeof schema>>({
     resolver: zodResolver(schema),
     defaultValues: { priority: 10, method: 'fixed' },
   });
@@ -57,18 +62,36 @@ function NewRuleContent() {
     : (beneficiaries || []).map((b) => ({ value: b.id, label: b.name }));
 
   return (
-    <div className="max-w-lg mx-auto space-y-6">
+    <div className="space-y-6">
+      {/* Header */}
       <div>
-        <h1 className="text-2xl font-semibold text-gray-850">Create Split Rule</h1>
-        <p className="text-sm text-gray-500">Configure automatic distribution of incoming funds according.</p>
+        <h1 className="text-2xl font-semibold text-gray-850">Split Rules</h1>
+        <p className="text-sm text-gray-400 mt-0.5">
+          <Link href="/dashboard" className="text-primary-500 hover:text-primary-600">Dashboard</Link>
+          {' / '}
+          <Link href="/rules" className="text-primary-500 hover:text-primary-600">Split Rules</Link>
+          {' / '}
+          <span className="text-gray-500">Create New Rule</span>
+        </p>
       </div>
 
       <Card>
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+        <div className="flex items-center gap-3 mb-6">
+          <button onClick={() => router.back()} className="p-1 hover:bg-gray-100 rounded-lg cursor-pointer">
+            <ArrowLeft className="w-5 h-5 text-gray-600" />
+          </button>
+          <div>
+            <h2 className="text-lg font-semibold text-gray-850">Create Split Rule</h2>
+            <p className="text-sm text-gray-500">Configure automatic distribution of incoming salary.</p>
+          </div>
+        </div>
+
+        <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+          {/* Rule name + Priority */}
           <div className="grid grid-cols-2 gap-4">
             <Input
               label="Rule Name *"
-              placeholder="e.g. Payment for gluten"
+              placeholder="e.g. Rent Payment"
               error={errors.name?.message}
               {...register('name')}
             />
@@ -76,44 +99,58 @@ function NewRuleContent() {
               label="Priority"
               options={Array.from({ length: 10 }, (_, i) => ({
                 value: String(i + 1),
-                label: String(i + 1),
+                label: `${i + 1}${i === 0 ? ' (Highest)' : i === 9 ? ' (Lowest)' : ''}`,
               }))}
               {...register('priority', { valueAsNumber: true })}
             />
           </div>
 
+          {/* Destination Type */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1.5">Destination Type *</label>
+            <label className="block text-sm font-medium text-gray-700 mb-2">Destination Type *</label>
             <div className="grid grid-cols-2 gap-3">
               <button
                 type="button"
-                onClick={() => setDestType('wallet')}
-                className={`p-3 rounded-lg border text-left text-sm cursor-pointer ${
+                onClick={() => { setDestType('wallet'); setDestId(''); }}
+                className={`p-4 rounded-xl border text-left cursor-pointer transition-all ${
                   destType === 'wallet'
-                    ? 'border-primary-500 bg-primary-50'
-                    : 'border-gray-200'
+                    ? 'border-primary-500 bg-primary-50/50 ring-1 ring-primary-500/20'
+                    : 'border-gray-200 hover:border-gray-300'
                 }`}
               >
-                <span className="font-medium">Move to Wallet</span>
-                <br />
-                <span className="text-xs text-gray-500">Choose budget, savings etc.</span>
+                <div className="flex items-center gap-3">
+                  <div className={`w-10 h-10 rounded-lg flex items-center justify-center ${destType === 'wallet' ? 'bg-primary-100' : 'bg-gray-100'}`}>
+                    <Wallet className={`w-5 h-5 ${destType === 'wallet' ? 'text-primary-600' : 'text-gray-500'}`} />
+                  </div>
+                  <div>
+                    <span className="text-sm font-medium text-gray-850 block">Move to Wallet</span>
+                    <span className="text-xs text-gray-500">Budget, savings, emergency</span>
+                  </div>
+                </div>
               </button>
               <button
                 type="button"
-                onClick={() => setDestType('beneficiary')}
-                className={`p-3 rounded-lg border text-left text-sm cursor-pointer ${
+                onClick={() => { setDestType('beneficiary'); setDestId(''); }}
+                className={`p-4 rounded-xl border text-left cursor-pointer transition-all ${
                   destType === 'beneficiary'
-                    ? 'border-primary-500 bg-primary-50'
-                    : 'border-gray-200'
+                    ? 'border-primary-500 bg-primary-50/50 ring-1 ring-primary-500/20'
+                    : 'border-gray-200 hover:border-gray-300'
                 }`}
               >
-                <span className="font-medium">Send to Beneficiary</span>
-                <br />
-                <span className="text-xs text-gray-500">External bank account</span>
+                <div className="flex items-center gap-3">
+                  <div className={`w-10 h-10 rounded-lg flex items-center justify-center ${destType === 'beneficiary' ? 'bg-primary-100' : 'bg-gray-100'}`}>
+                    <Users className={`w-5 h-5 ${destType === 'beneficiary' ? 'text-primary-600' : 'text-gray-500'}`} />
+                  </div>
+                  <div>
+                    <span className="text-sm font-medium text-gray-850 block">Send to Beneficiary</span>
+                    <span className="text-xs text-gray-500">External bank account</span>
+                  </div>
+                </div>
               </button>
             </div>
           </div>
 
+          {/* Destination select */}
           <Select
             label={destType === 'wallet' ? 'Select Wallet *' : 'Select Beneficiary *'}
             options={destinations}
@@ -122,32 +159,29 @@ function NewRuleContent() {
             onChange={(e) => setDestId(e.target.value)}
           />
 
+          {/* Method toggle + amount */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1.5">Allocation Method & Value *</label>
-            <div className="flex gap-1 bg-gray-100 rounded-lg p-1 w-fit mb-3">
+            <label className="block text-sm font-medium text-gray-700 mb-2">Allocation Method & Value *</label>
+            <div className="flex gap-1 bg-gray-100 rounded-lg p-1 w-fit mb-4">
               <button
                 type="button"
-                onClick={() => { /* handled by register */ }}
-                className={`px-3 py-1.5 text-xs font-medium rounded-md cursor-pointer ${
-                  method === 'fixed' ? 'bg-white shadow-sm' : ''
+                onClick={() => setValue('method', 'fixed')}
+                className={`px-4 py-2 text-sm font-medium rounded-md cursor-pointer transition-colors ${
+                  method === 'fixed' ? 'bg-white shadow-sm text-gray-850' : 'text-gray-500'
                 }`}
               >
-                Fix Amount (₦)
+                Fixed Amount (₦)
               </button>
               <button
                 type="button"
-                onClick={() => { /* handled by register */ }}
-                className={`px-3 py-1.5 text-xs font-medium rounded-md cursor-pointer ${
-                  method === 'percentage' ? 'bg-white shadow-sm' : ''
+                onClick={() => setValue('method', 'percentage')}
+                className={`px-4 py-2 text-sm font-medium rounded-md cursor-pointer transition-colors ${
+                  method === 'percentage' ? 'bg-white shadow-sm text-gray-850' : 'text-gray-500'
                 }`}
               >
                 Percentage (%)
               </button>
             </div>
-            <select className="hidden" {...register('method')}>
-              <option value="fixed">fixed</option>
-              <option value="percentage">percentage</option>
-            </select>
             <Input
               placeholder={method === 'fixed' ? 'e.g. ₦50,000' : 'e.g. 10'}
               type="number"
@@ -156,9 +190,19 @@ function NewRuleContent() {
             />
           </div>
 
-          <Button type="submit" className="w-full" loading={createRule.isPending}>
-            Activate Split Rule
-          </Button>
+          {/* Submit */}
+          <div className="flex gap-3 pt-2">
+            <button
+              type="button"
+              onClick={() => router.back()}
+              className="flex-1 px-4 py-3 rounded-lg border border-gray-200 text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors cursor-pointer"
+            >
+              Cancel
+            </button>
+            <Button type="submit" className="flex-1" loading={createRule.isPending}>
+              Activate Split Rule
+            </Button>
+          </div>
         </form>
       </Card>
     </div>

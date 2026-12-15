@@ -68,33 +68,66 @@ function VerifyEmailContent() {
   }
 
   return (
-    <div className="bg-white rounded-2xl p-8 shadow-xl text-center">
-      <h1 className="text-xl font-semibold text-gray-850 mb-2">Please check your email</h1>
-      <p className="text-sm text-gray-500 mb-6">
-        We&apos;ve sent a verification code to your email address.
-      </p>
+    <div className="bg-white rounded-2xl p-8 shadow-2xl shadow-black/20 relative">
+      {/* Close button */}
+      <button
+        onClick={() => router.push('/')}
+        className="absolute top-4 right-4 w-8 h-8 flex items-center justify-center rounded-full text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors cursor-pointer"
+      >
+        <XCircle className="w-4 h-4" />
+      </button>
 
-      <div className="flex justify-center gap-3 mb-6">
-        {otp.map((digit, i) => (
-          <input
-            key={i}
-            id={`otp-${i}`}
-            type="text"
-            inputMode="numeric"
-            maxLength={1}
-            value={digit}
-            onChange={(e) => handleOtpChange(i, e.target.value)}
-            className="w-12 h-14 text-center text-xl font-semibold border border-gray-200 rounded-lg focus:border-primary-500 focus:ring-1 focus:ring-primary-500"
-          />
-        ))}
+      <div className="text-center">
+        {/* Logo */}
+        <div className="w-14 h-14 bg-primary-500 rounded-2xl flex items-center justify-center mx-auto mb-5 shadow-lg shadow-primary-500/30">
+          <svg width="22" height="22" viewBox="0 0 16 16" fill="none">
+            <path d="M8 2L14 8L8 14L2 8L8 2Z" fill="white" />
+          </svg>
+        </div>
+
+        <h1 className="text-xl font-semibold text-gray-850 mb-1">Please check your email</h1>
+        <p className="text-sm text-muted mb-6">
+          We&apos;ve sent a verification code to your email. Enter the 6-digit code below to continue.
+        </p>
+
+        <div className="flex justify-center gap-3 mb-4">
+          {otp.map((digit, i) => (
+            <input
+              key={i}
+              id={`otp-${i}`}
+              type="text"
+              inputMode="numeric"
+              maxLength={1}
+              value={digit}
+              onChange={(e) => handleOtpChange(i, e.target.value)}
+              className="w-12 h-14 text-center text-xl font-semibold border border-gray-200 rounded-xl focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 transition-all"
+            />
+          ))}
+        </div>
+
+        <p className="text-sm text-gray-500 mb-6">
+          Didn&apos;t get a code?{' '}
+          <button onClick={handleResend} className="text-primary-500 hover:text-primary-600 font-medium cursor-pointer">
+            Click to resend
+          </button>
+        </p>
+
+        <Button
+          onClick={() => {
+            const code = otp.join('');
+            if (code.length === 6) {
+              verifyEmail.mutate(code, {
+                onSuccess: () => router.push('/onboarding/welcome'),
+              });
+            }
+          }}
+          className="w-full"
+          size="lg"
+          loading={verifyEmail.isPending}
+        >
+          Confirm
+        </Button>
       </div>
-
-      <p className="text-sm text-gray-500">
-        Didn&apos;t get a code?{' '}
-        <button onClick={handleResend} className="text-primary-500 hover:text-primary-600 font-medium cursor-pointer">
-          Click to resend
-        </button>
-      </p>
     </div>
   );
 }
