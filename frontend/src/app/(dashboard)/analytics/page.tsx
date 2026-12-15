@@ -25,9 +25,9 @@ export default function AnalyticsPage() {
     );
   }
 
-  const salaryBalance = data?.salaryBalanceKobo || 85000000;
-  const totalSplit = data?.totalAllocatedKobo || 61250000;
-  const totalInWallets = data?.totalWalletBalanceKobo || 161000000;
+  const salaryBalance = data?.salaryAccount?.balanceKobo || 0;
+  const totalSplit = data?.rules?.filter((r: any) => r.status === 'ACTIVE').reduce((sum: number, r: any) => sum + (r.amountKobo || 0), 0) || 0;
+  const totalInWallets = data?.wallets?.reduce((sum: number, w: any) => sum + (Number(w.balanceKobo) || 0), 0) || 0;
 
   return (
     <div className="space-y-6">

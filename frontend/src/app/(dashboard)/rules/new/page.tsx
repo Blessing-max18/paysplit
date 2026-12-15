@@ -17,8 +17,8 @@ import Link from 'next/link';
 
 const schema = z.object({
   name: z.string().min(1, 'Rule name is required'),
-  priority: z.number().min(1).max(10),
-  method: z.enum(['fixed', 'percentage']),
+  priority: z.number().min(1).max(100),
+  method: z.enum(['FIXED', 'PERCENT']),
   value: z.number().positive('Enter a valid amount'),
 });
 
@@ -31,14 +31,14 @@ function NewRuleContent() {
   const { data: wallets } = useWallets();
   const { data: beneficiaries } = useBeneficiaries();
 
-  const [destType, setDestType] = useState<'wallet' | 'beneficiary'>(
-    preselectedBeneficiaryId ? 'beneficiary' : 'wallet'
+  const [destType, setDestType] = useState<'WALLET' | 'BENEFICIARY'>(
+    preselectedBeneficiaryId ? 'BENEFICIARY' : 'WALLET'
   );
   const [destId, setDestId] = useState(preselectedWalletId || preselectedBeneficiaryId || '');
 
   const { register, handleSubmit, watch, setValue, formState: { errors } } = useForm<z.infer<typeof schema>>({
     resolver: zodResolver(schema),
-    defaultValues: { priority: 10, method: 'fixed' },
+    defaultValues: { priority: 10, method: 'FIXED' },
   });
 
   const method = watch('method');
@@ -48,16 +48,17 @@ function NewRuleContent() {
       name: data.name,
       priority: data.priority,
       method: data.method,
-      ...(destType === 'wallet' ? { walletId: destId } : { beneficiaryId: destId }),
-      ...(data.method === 'fixed'
+      destinationType: destType,
+      destinationId: destId,
+      ...(data.method === 'FIXED'
         ? { amountKobo: Math.round(data.value * 100) }
-        : { percentBps: Math.round(data.value * 100) }),
+        : { percentage: data.value }),
     }, {
       onSuccess: () => router.push('/rules'),
     });
   };
 
-  const destinations = destType === 'wallet'
+  const destinations = destType === 'WALLET'
     ? (wallets || []).map((w) => ({ value: w.id, label: w.name }))
     : (beneficiaries || []).map((b) => ({ value: b.id, label: b.name }));
 
@@ -111,16 +112,16 @@ function NewRuleContent() {
             <div className="grid grid-cols-2 gap-3">
               <button
                 type="button"
-                onClick={() => { setDestType('wallet'); setDestId(''); }}
+                onClick={() => { setDestType('WALLET'); setDestId(''); }}
                 className={`p-4 rounded-xl border text-left cursor-pointer transition-all ${
-                  destType === 'wallet'
+                  destType === 'WALLET'
                     ? 'border-primary-500 bg-primary-50/50 ring-1 ring-primary-500/20'
                     : 'border-gray-200 hover:border-gray-300'
                 }`}
               >
                 <div className="flex items-center gap-3">
-                  <div className={`w-10 h-10 rounded-lg flex items-center justify-center ${destType === 'wallet' ? 'bg-primary-100' : 'bg-gray-100'}`}>
-                    <Wallet className={`w-5 h-5 ${destType === 'wallet' ? 'text-primary-600' : 'text-gray-500'}`} />
+                  <div className={`w-10 h-10 rounded-lg flex items-center justify-center ${destType === 'WALLET' ? 'bg-primary-100' : 'bg-gray-100'}`}>
+                    <Wallet className={`w-5 h-5 ${destType === 'WALLET' ? 'text-primary-600' : 'text-gray-500'}`} />
                   </div>
                   <div>
                     <span className="text-sm font-medium text-gray-850 block">Move to Wallet</span>
@@ -130,16 +131,16 @@ function NewRuleContent() {
               </button>
               <button
                 type="button"
-                onClick={() => { setDestType('beneficiary'); setDestId(''); }}
+                onClick={() => { setDestType('BENEFICIARY'); setDestId(''); }}
                 className={`p-4 rounded-xl border text-left cursor-pointer transition-all ${
-                  destType === 'beneficiary'
+                  destType === 'BENEFICIARY'
                     ? 'border-primary-500 bg-primary-50/50 ring-1 ring-primary-500/20'
                     : 'border-gray-200 hover:border-gray-300'
                 }`}
               >
                 <div className="flex items-center gap-3">
-                  <div className={`w-10 h-10 rounded-lg flex items-center justify-center ${destType === 'beneficiary' ? 'bg-primary-100' : 'bg-gray-100'}`}>
-                    <Users className={`w-5 h-5 ${destType === 'beneficiary' ? 'text-primary-600' : 'text-gray-500'}`} />
+                  <div className={`w-10 h-10 rounded-lg flex items-center justify-center ${destType === 'BENEFICIARY' ? 'bg-primary-100' : 'bg-gray-100'}`}>
+                    <Users className={`w-5 h-5 ${destType === 'BENEFICIARY' ? 'text-primary-600' : 'text-gray-500'}`} />
                   </div>
                   <div>
                     <span className="text-sm font-medium text-gray-850 block">Send to Beneficiary</span>
@@ -152,7 +153,7 @@ function NewRuleContent() {
 
           {/* Destination select */}
           <Select
-            label={destType === 'wallet' ? 'Select Wallet *' : 'Select Beneficiary *'}
+            label={destType === 'WALLET' ? 'Select Wallet *' : 'Select Beneficiary *'}
             options={destinations}
             placeholder="Choose destination"
             value={destId}
@@ -165,25 +166,25 @@ function NewRuleContent() {
             <div className="flex gap-1 bg-gray-100 rounded-lg p-1 w-fit mb-4">
               <button
                 type="button"
-                onClick={() => setValue('method', 'fixed')}
+                onClick={() => setValue('method', 'FIXED')}
                 className={`px-4 py-2 text-sm font-medium rounded-md cursor-pointer transition-colors ${
-                  method === 'fixed' ? 'bg-white shadow-sm text-gray-850' : 'text-gray-500'
+                  method === 'FIXED' ? 'bg-white shadow-sm text-gray-850' : 'text-gray-500'
                 }`}
               >
                 Fixed Amount (₦)
               </button>
               <button
                 type="button"
-                onClick={() => setValue('method', 'percentage')}
+                onClick={() => setValue('method', 'PERCENT')}
                 className={`px-4 py-2 text-sm font-medium rounded-md cursor-pointer transition-colors ${
-                  method === 'percentage' ? 'bg-white shadow-sm text-gray-850' : 'text-gray-500'
+                  method === 'PERCENT' ? 'bg-white shadow-sm text-gray-850' : 'text-gray-500'
                 }`}
               >
                 Percentage (%)
               </button>
             </div>
             <Input
-              placeholder={method === 'fixed' ? 'e.g. ₦50,000' : 'e.g. 10'}
+              placeholder={method === 'FIXED' ? 'e.g. ₦50,000' : 'e.g. 10'}
               type="number"
               error={errors.value?.message}
               {...register('value', { valueAsNumber: true })}

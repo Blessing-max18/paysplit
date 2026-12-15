@@ -48,9 +48,9 @@ export default function DashboardPage() {
     { bg: 'bg-green-50', icon: 'bg-green-500', text: 'text-green-600' },
   ];
 
-  const salaryBalance = data?.salaryBalanceKobo || 85000000;
-  const splitAllocation = data?.totalAllocatedKobo || 61250000;
-  const totalInWallets = data?.totalWalletBalanceKobo || 161000000;
+  const salaryBalance = data?.salaryAccount?.balanceKobo || 0;
+  const splitAllocation = data?.rules?.filter(r => r.status === 'ACTIVE').reduce((sum, r) => sum + (r.amountKobo || 0), 0) || 0;
+  const totalInWallets = data?.wallets?.reduce((sum, w) => sum + (Number(w.balanceKobo) || 0), 0) || 0;
 
   return (
     <div className="space-y-6">
@@ -347,41 +347,34 @@ export default function DashboardPage() {
                 </tr>
               </thead>
               <tbody>
-                {data?.recentTransactions?.length ? (
-                  data.recentTransactions.slice(0, 5).map((tx) => (
-                    <tr key={tx.id} className="border-t border-gray-50 hover:bg-gray-50/50">
+                {data?.recentExecutions?.length ? (
+                  data.recentExecutions.slice(0, 5).map((exec) => (
+                    <tr key={exec.id} className="border-t border-gray-50 hover:bg-gray-50/50">
                       <td className="px-6 py-3">
                         <input type="checkbox" className="w-4 h-4 rounded border-gray-300" />
                       </td>
                       <td className="px-4 py-3">
                         <div className="flex items-center gap-2.5">
-                          <div className={`w-7 h-7 rounded-full flex items-center justify-center ${
-                            tx.type === 'credit' ? 'bg-green-50' : 'bg-blue-50'
-                          }`}>
-                            {tx.type === 'credit'
-                              ? <ArrowDownLeft className="w-3.5 h-3.5 text-green-500" />
-                              : <ArrowUpRight className="w-3.5 h-3.5 text-primary-500" />
-                            }
+                          <div className="w-7 h-7 rounded-full flex items-center justify-center bg-blue-50">
+                            <ArrowUpRight className="w-3.5 h-3.5 text-primary-500" />
                           </div>
-                          <span className="text-sm text-gray-850">{tx.destination}</span>
+                          <span className="text-sm text-gray-850">Split Execution</span>
                         </div>
                       </td>
                       <td className="px-4 py-3">
                         <span className="inline-flex px-2.5 py-0.5 rounded border border-gray-200 text-xs text-gray-600">
-                          {tx.category || 'Savings'}
+                          Split
                         </span>
                       </td>
-                      <td className="px-4 py-3 text-xs text-gray-500">{formatDate(tx.createdAt)}</td>
+                      <td className="px-4 py-3 text-xs text-gray-500">{formatDate(exec.createdAt)}</td>
                       <td className="px-4 py-3">
-                        <Badge status={tx.status}>{tx.status}</Badge>
+                        <Badge status={exec.status === 'COMPLETED' ? 'success' : exec.status.toLowerCase()}>{exec.status}</Badge>
                       </td>
-                      <td className={`px-4 py-3 text-right font-medium font-mono ${
-                        tx.type === 'credit' ? 'text-green-500' : 'text-red-500'
-                      }`}>
-                        {tx.type === 'credit' ? '' : '-'}{formatNaira(tx.amountKobo)}
+                      <td className="px-4 py-3 text-right font-medium font-mono text-red-500">
+                        -{formatNaira(exec.totalAllocatedKobo)}
                       </td>
                       <td className="px-4 py-3">
-                        <Link href={`/transactions/${tx.id}`}>
+                        <Link href={`/splits/${exec.id}`}>
                           <ChevronRight className="w-4 h-4 text-gray-400" />
                         </Link>
                       </td>

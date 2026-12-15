@@ -49,7 +49,7 @@ export default function SplitsPage() {
                     <td className="px-6 py-3 font-medium">{formatNaira(split.salaryAmountKobo)}</td>
                     <td className="px-6 py-3">{formatNaira(split.totalAllocatedKobo)}</td>
                     <td className="px-6 py-3">{formatNaira(split.remainingKobo)}</td>
-                    <td className="px-6 py-3"><Badge status={split.status === 'completed' ? 'success' : split.status}>{split.status}</Badge></td>
+                    <td className="px-6 py-3"><Badge status={split.status === 'COMPLETED' ? 'success' : split.status.toLowerCase()}>{split.status}</Badge></td>
                     <td className="px-6 py-3">
                       <Link href={`/splits/${split.id}`}><ChevronRight className="w-4 h-4 text-gray-400" /></Link>
                     </td>

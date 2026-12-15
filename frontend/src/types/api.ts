@@ -6,10 +6,10 @@ export interface User {
   phone?: string;
   country?: string;
   salaryDay?: number;
-  kycStatus: 'none' | 'pending' | 'approved' | 'rejected';
-  profileComplete: boolean;
+  emailVerified: boolean;
+  kycStatus: 'NONE' | 'PENDING' | 'APPROVED' | 'REJECTED';
+  role: 'USER' | 'ADMIN';
   createdAt: string;
-  updatedAt: string;
 }
 
 export interface AuthResponse {
@@ -31,12 +31,12 @@ export interface Wallet {
   id: string;
   name: string;
   category: string;
+  description?: string;
   balanceKobo: number;
   targetKobo?: number;
-  description?: string;
-  accentColor?: string;
+  targetProgressPercent?: number | null;
+  rule?: SplitRule | null;
   createdAt: string;
-  updatedAt: string;
 }
 
 export interface Beneficiary {
@@ -47,6 +47,7 @@ export interface Beneficiary {
   bankName: string;
   accountNumber: string;
   accountName: string;
+  accountNumberLast4?: string;
   narration?: string;
   createdAt: string;
   updatedAt: string;
@@ -60,15 +61,13 @@ export interface Bank {
 export interface SplitRule {
   id: string;
   name: string;
-  walletId?: string;
-  beneficiaryId?: string;
-  wallet?: Wallet;
-  beneficiary?: Beneficiary;
-  method: 'fixed' | 'percentage';
-  amountKobo?: number;
-  percentBps?: number;
+  destinationType: 'WALLET' | 'BENEFICIARY';
+  destination?: Wallet | Beneficiary | null;
+  method: 'FIXED' | 'PERCENT';
+  amountKobo?: number | null;
+  percentage?: number | null;
   priority: number;
-  status: 'active' | 'paused' | 'draft';
+  status: 'ACTIVE' | 'PAUSED' | 'DRAFT';
   createdAt: string;
   updatedAt: string;
 }
@@ -78,7 +77,7 @@ export interface SplitExecution {
   salaryAmountKobo: number;
   totalAllocatedKobo: number;
   remainingKobo: number;
-  status: 'completed' | 'partial' | 'failed';
+  status: 'COMPLETED' | 'PARTIAL' | 'FAILED';
   items: SplitExecutionItem[];
   createdAt: string;
 }
@@ -88,42 +87,50 @@ export interface SplitExecutionItem {
   ruleName: string;
   requestedKobo: number;
   actualKobo: number;
-  status: 'success' | 'failed' | 'skipped';
+  status: 'SUCCESS' | 'FAILED' | 'SKIPPED';
   skipReason?: string;
-  destinationType: 'wallet' | 'beneficiary';
+  destinationType: 'WALLET' | 'BENEFICIARY';
   destinationName: string;
 }
 
-export interface Transaction {
+export interface SalaryPayment {
   id: string;
-  reference: string;
-  type: string;
+  userId: string;
   amountKobo: number;
-  status: 'success' | 'pending' | 'failed';
-  source: string;
-  destination: string;
-  category?: string;
-  fees?: number;
-  providerRef?: string;
+  isTest: boolean;
+  receivedAt: string;
+  createdAt: string;
+}
+
+export interface Transfer {
+  id: string;
+  userId: string;
+  amountKobo: number;
+  status: string;
+  beneficiary?: {
+    name: string;
+    bankName: string;
+    accountNumberLast4: string;
+  };
   createdAt: string;
 }
 
 export interface DashboardData {
-  salaryAccount: SalaryAccount;
-  salaryBalanceKobo: number;
-  totalAllocatedKobo: number;
-  totalWalletBalanceKobo: number;
-  remainingSalaryKobo: number;
-  nextSalaryDate?: string;
-  nextSplitDate?: string;
-  recentTransactions: Transaction[];
+  user: User;
+  salaryAccount: SalaryAccount | null;
   wallets: Wallet[];
+  beneficiaries: Beneficiary[];
+  rules: SplitRule[];
+  latestSalary: SalaryPayment | null;
+  recentExecutions: SplitExecution[];
+  unreadNotifications: number;
 }
 
 export interface Notification {
   id: string;
   title: string;
-  message: string;
+  body: string;
+  type: string;
   read: boolean;
   createdAt: string;
 }
@@ -135,17 +142,8 @@ export interface PaginatedResponse<T> {
   total?: number;
 }
 
-export interface KycStartRequest {
-  idType: 'BVN' | 'NIN';
-  idNumber: string;
-}
-
-export interface KycSelfieRequest {
-  imageBase64: string;
-}
-
 export interface KycStatus {
-  status: 'none' | 'pending' | 'approved' | 'rejected';
+  status: 'NONE' | 'PENDING' | 'APPROVED' | 'REJECTED';
   idType?: string;
   submittedAt?: string;
   reviewedAt?: string;

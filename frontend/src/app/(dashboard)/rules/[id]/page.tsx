@@ -58,13 +58,13 @@ export default function RuleDetailPage() {
         <div className="grid grid-cols-2 gap-4 px-6 pb-6">
           <div className="border border-gray-200 rounded-xl p-4">
             <p className="text-xs text-gray-500 mb-1">Destination</p>
-            <p className="text-sm font-semibold text-gray-850">{rule.wallet?.name || rule.beneficiary?.name || '—'}</p>
-            <p className="text-xs text-gray-400 mt-0.5">{rule.wallet ? 'Wallet' : 'Beneficiary'}</p>
+            <p className="text-sm font-semibold text-gray-850">{(rule.destination as any)?.name || '—'}</p>
+            <p className="text-xs text-gray-400 mt-0.5">{rule.destinationType === 'WALLET' ? 'Wallet' : 'Beneficiary'}</p>
           </div>
           <div className="border border-gray-200 rounded-xl p-4">
             <p className="text-xs text-gray-500 mb-1">Allocation Method/Value</p>
             <p className="text-xl font-bold text-gray-850">
-              {rule.method === 'fixed' ? formatNaira(rule.amountKobo || 0) : bpsToPercent(rule.percentBps || 0)}
+              {rule.method === 'FIXED' ? formatNaira(rule.amountKobo || 0) : `${rule.percentage || 0}%`}
             </p>
           </div>
           <div className="border border-gray-200 rounded-xl p-4">
@@ -79,7 +79,7 @@ export default function RuleDetailPage() {
 
         {/* Actions */}
         <div className="flex items-center gap-3 px-6 pb-6">
-          {rule.status === 'active' ? (
+          {rule.status === 'ACTIVE' ? (
             <Button variant="outline" onClick={() => pauseRule.mutate(id)}>
               Pause Rule
             </Button>

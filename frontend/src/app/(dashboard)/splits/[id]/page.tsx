@@ -22,7 +22,7 @@ export default function SplitDetailPage() {
           <ArrowLeft className="w-5 h-5 text-gray-600" />
         </button>
         <h1 className="text-2xl font-semibold text-gray-850">Split Execution</h1>
-        <Badge status={split.status === 'completed' ? 'success' : split.status}>{split.status}</Badge>
+        <Badge status={split.status === 'COMPLETED' ? 'success' : split.status.toLowerCase()}>{split.status}</Badge>
       </div>
 
       <div className="grid grid-cols-3 gap-4">

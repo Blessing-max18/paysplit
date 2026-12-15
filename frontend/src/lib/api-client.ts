@@ -2,7 +2,7 @@ import axios, { AxiosError, InternalAxiosRequestConfig } from 'axios';
 import { useAuthStore } from '@/stores/auth-store';
 import { handleMockRequest } from './mock-api';
 
-const API_BASE = `${process.env.NEXT_PUBLIC_API_URL}/api/v1`;
+const API_BASE = typeof window !== 'undefined' ? '/api/v1' : `${process.env.NEXT_PUBLIC_API_URL}/api/v1`;
 const USE_MOCKS = process.env.NEXT_PUBLIC_USE_MOCKS === 'true';
 
 export const api = axios.create({

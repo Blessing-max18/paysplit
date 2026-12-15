@@ -54,13 +54,13 @@ export default function WalletsPage() {
   const createWallet = useCreateWallet();
   const createBeneficiary = useCreateBeneficiary();
 
-  const walletForm = useForm({ defaultValues: { name: '', category: 'emergency', targetAmount: '', accentColor: 'green' } });
-  const beneficiaryForm = useForm({ defaultValues: { bankCode: '', accountNumber: '', category: 'emergency', narration: '' } });
+  const walletForm = useForm({ defaultValues: { name: '', category: 'EMERGENCY', targetAmount: '', accentColor: 'green' } });
+  const beneficiaryForm = useForm({ defaultValues: { bankCode: '', accountNumber: '', category: 'FAMILY', narration: '' } });
 
   const handleCreateWallet = walletForm.handleSubmit((data) => {
     createWallet.mutate({
       name: data.name,
-      category: data.category,
+      category: data.category as 'SAVINGS' | 'BILLS' | 'INVESTMENT' | 'EMERGENCY' | 'OTHER',
       targetKobo: noTarget ? undefined : Math.round(parseFloat(data.targetAmount || '0') * 100),
     }, {
       onSuccess: () => {
@@ -73,7 +73,7 @@ export default function WalletsPage() {
   const handleCreateBeneficiary = beneficiaryForm.handleSubmit((data) => {
     createBeneficiary.mutate({
       name: resolvedName || 'Beneficiary',
-      category: data.category,
+      category: data.category as 'FAMILY' | 'SAVINGS' | 'BILLS' | 'INVESTMENT' | 'CHARITY' | 'OTHER',
       bankCode: data.bankCode,
       accountNumber: data.accountNumber,
       narration: data.narration || undefined,
@@ -232,7 +232,7 @@ export default function WalletsPage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {transactions?.data?.length ? transactions.data.slice(0, 5).map((tx) => (
+                  {transactions?.data?.length ? transactions.data.slice(0, 5).map((tx: any) => (
                     <tr key={tx.id} className="border-t border-gray-50 hover:bg-gray-50/50">
                       <td className="px-6 py-3.5"><input type="checkbox" className="w-4 h-4 rounded border-gray-300" /></td>
                       <td className="px-4 py-3.5 text-sm text-gray-600 font-mono">{tx.reference}</td>

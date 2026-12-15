@@ -3,6 +3,7 @@ import { api } from '@/lib/api-client';
 import type { Bank, Beneficiary } from '@/types/api';
 import { toast } from 'sonner';
 
+
 export function useBeneficiaries() {
   return useQuery({
     queryKey: ['beneficiaries'],
@@ -34,12 +35,24 @@ export function useBanks() {
   });
 }
 
+export function useResolveBankAccount() {
+  return useMutation({
+    mutationFn: async (data: { bankCode: string; accountNumber: string }) => {
+      const res = await api.post('/beneficiaries/resolve', data);
+      return res.data;
+    },
+    onError: (error: any) => {
+      toast.error(error.response?.data?.message || 'Failed to resolve account');
+    },
+  });
+}
+
 export function useCreateBeneficiary() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (data: {
       name: string;
-      category: string;
+      category: 'FAMILY' | 'SAVINGS' | 'BILLS' | 'INVESTMENT' | 'CHARITY' | 'OTHER';
       bankCode: string;
       accountNumber: string;
       narration?: string;

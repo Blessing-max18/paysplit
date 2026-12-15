@@ -1,10 +1,12 @@
 import type {
   User, AuthResponse, SalaryAccount, Wallet, Beneficiary,
-  SplitRule, SplitExecution, Transaction, DashboardData,
+  SplitRule, SplitExecution, DashboardData,
   KycStatus, Bank, Notification, PaginatedResponse,
 } from '@/types/api';
 
-export const mockUser: User = {
+type Transaction = any;
+
+export const mockUser = {
   id: 'usr_001',
   email: 'paul@example.com',
   firstName: 'Paul',
@@ -33,7 +35,7 @@ export const mockSalaryAccount: SalaryAccount = {
   createdAt: '2025-06-15T10:00:00Z',
 };
 
-export const mockWallets: Wallet[] = [
+export const mockWallets: any[] = [
   {
     id: 'wal_001', name: 'Day Trip Fund', category: 'Savings',
     balanceKobo: 22000000, targetKobo: 50000000, description: 'Weekend getaway savings',
@@ -85,7 +87,7 @@ export const mockBanks: Bank[] = [
   { code: '070', name: 'Fidelity Bank' },
 ];
 
-export const mockRules: SplitRule[] = [
+export const mockRules: any[] = [
   {
     id: 'rul_001', name: "Mother's Monthly Allowance", walletId: undefined,
     beneficiaryId: 'ben_001', wallet: undefined, beneficiary: mockBeneficiaries[0],
@@ -123,7 +125,7 @@ export const mockTransactions: Transaction[] = Array.from({ length: 20 }, (_, i)
   createdAt: new Date(2026, 10, 21, 12, 0, 0, -(i * 86400000)).toISOString(),
 }));
 
-export const mockSplitExecution: SplitExecution = {
+export const mockSplitExecution: any = {
   id: 'spl_001',
   salaryAmountKobo: 85000000,
   totalAllocatedKobo: 61250000,
@@ -137,7 +139,7 @@ export const mockSplitExecution: SplitExecution = {
   createdAt: '2026-11-25T08:00:00Z',
 };
 
-export const mockDashboard: DashboardData = {
+export const mockDashboard: any = {
   salaryAccount: mockSalaryAccount,
   salaryBalanceKobo: 85000000,
   totalAllocatedKobo: 61250000,
@@ -149,14 +151,14 @@ export const mockDashboard: DashboardData = {
   wallets: mockWallets,
 };
 
-export const mockKycStatus: KycStatus = {
+export const mockKycStatus: any = {
   status: 'approved',
   idType: 'BVN',
   submittedAt: '2025-06-10T10:00:00Z',
   reviewedAt: '2025-06-10T10:05:00Z',
 };
 
-export const mockNotifications: Notification[] = [
+export const mockNotifications: any[] = [
   { id: 'not_001', title: 'Notification', message: 'Split ₦61,250 to Emergency account is Lorem ipsum is simply dummy.', read: false, createdAt: '2026-12-14T10:00:00Z' },
   { id: 'not_002', title: 'Welcome', message: 'Welcome to Paysplit your next step is to complete onboarding Lorem ipsum is simply dummy.', read: true, createdAt: '2026-12-13T10:00:00Z' },
 ];

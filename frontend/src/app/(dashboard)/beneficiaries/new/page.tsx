@@ -19,10 +19,12 @@ const schema = z.object({
 });
 
 const categories = [
-  { value: 'Family Support', label: 'Family Support' },
-  { value: 'Food & Drinks', label: 'Food & Drinks' },
-  { value: 'Emergency', label: 'Emergency' },
-  { value: 'Other', label: 'Other' },
+  { value: 'FAMILY', label: 'Family Support' },
+  { value: 'SAVINGS', label: 'Savings' },
+  { value: 'BILLS', label: 'Bills' },
+  { value: 'INVESTMENT', label: 'Investment' },
+  { value: 'CHARITY', label: 'Charity' },
+  { value: 'OTHER', label: 'Other' },
 ];
 
 export default function NewBeneficiaryPage() {
@@ -35,7 +37,7 @@ export default function NewBeneficiaryPage() {
   });
 
   const onSubmit = (data: z.infer<typeof schema>) => {
-    createBeneficiary.mutate(data, {
+    createBeneficiary.mutate(data as any, {
       onSuccess: () => router.push('/wallets'),
     });
   };

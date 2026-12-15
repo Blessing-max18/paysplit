@@ -58,11 +58,11 @@ export default function KycPage() {
     try {
       const res = await api.get('/kyc/status');
       setKycStatus(res.data.status);
-      if (res.data.status === 'approved') {
+      if (res.data.status === 'APPROVED') {
         router.push('/onboarding/salary-account');
       }
     } catch {
-      setKycStatus('pending');
+      setKycStatus('PENDING');
     }
   };
 
@@ -172,7 +172,7 @@ export default function KycPage() {
 
           {step === 'status' && (
             <div className="text-center space-y-4">
-              {kycStatus === 'approved' && (
+              {kycStatus === 'APPROVED' && (
                 <>
                   <CheckCircle className="w-16 h-16 text-green-500 mx-auto" />
                   <h2 className="text-lg font-semibold text-gray-850">Verification Approved!</h2>
@@ -182,7 +182,7 @@ export default function KycPage() {
                   </Button>
                 </>
               )}
-              {(kycStatus === 'pending' || !kycStatus) && (
+              {(kycStatus === 'PENDING' || !kycStatus) && (
                 <>
                   <Clock className="w-16 h-16 text-amber-500 mx-auto" />
                   <h2 className="text-lg font-semibold text-gray-850">Verification In Progress</h2>
@@ -195,7 +195,7 @@ export default function KycPage() {
                   </div>
                 </>
               )}
-              {kycStatus === 'rejected' && (
+              {kycStatus === 'REJECTED' && (
                 <>
                   <XCircle className="w-16 h-16 text-red-500 mx-auto" />
                   <h2 className="text-lg font-semibold text-gray-850">Verification Failed</h2>

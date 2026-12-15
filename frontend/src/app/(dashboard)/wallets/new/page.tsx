@@ -14,18 +14,14 @@ const schema = z.object({
   name: z.string().min(1, 'Wallet name is required'),
   category: z.string().min(1, 'Category is required'),
   targetKobo: z.number().optional(),
-  description: z.string().optional(),
 });
 
 const categories = [
-  { value: 'Savings', label: 'Savings' },
-  { value: 'Emergency', label: 'Emergency' },
-  { value: 'Investment', label: 'Investment' },
-  { value: 'Food & Drinks', label: 'Food & Drinks' },
-  { value: 'Transport', label: 'Transport' },
-  { value: 'Entertainment', label: 'Entertainment' },
-  { value: 'Family Support', label: 'Family Support' },
-  { value: 'Other', label: 'Other' },
+  { value: 'SAVINGS', label: 'Savings' },
+  { value: 'EMERGENCY', label: 'Emergency' },
+  { value: 'INVESTMENT', label: 'Investment' },
+  { value: 'BILLS', label: 'Bills' },
+  { value: 'OTHER', label: 'Other' },
 ];
 
 export default function NewWalletPage() {
@@ -37,7 +33,7 @@ export default function NewWalletPage() {
   });
 
   const onSubmit = (data: z.infer<typeof schema>) => {
-    createWallet.mutate(data, {
+    createWallet.mutate(data as any, {
       onSuccess: () => router.push('/wallets'),
     });
   };
@@ -71,12 +67,6 @@ export default function NewWalletPage() {
             type="number"
             placeholder="e.g. ₦1,000,000"
             {...register('targetKobo', { valueAsNumber: true })}
-          />
-
-          <Input
-            label="Description"
-            placeholder="Optional description"
-            {...register('description')}
           />
 
           <div className="flex gap-3 pt-2">

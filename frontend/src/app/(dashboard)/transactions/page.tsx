@@ -106,8 +106,8 @@ export default function TransactionsPage() {
                 <tr><td colSpan={8} className="px-6 py-12 text-center">
                   <div className="animate-spin w-6 h-6 border-2 border-primary-500 border-t-transparent rounded-full mx-auto" />
                 </td></tr>
-              ) : data?.data?.length ? (
-                data.data.map((tx) => (
+              ) : (Array.isArray(data) ? data : data?.data)?.length ? (
+                (Array.isArray(data) ? data : data?.data).map((tx: any) => (
                   <tr key={tx.id} className="border-t border-gray-50 hover:bg-gray-50/50">
                     <td className="px-6 py-3.5">
                       <input type="checkbox" className="w-4 h-4 rounded border-gray-300" />

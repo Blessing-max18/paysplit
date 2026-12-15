@@ -30,9 +30,8 @@ export function useCreateWallet() {
   return useMutation({
     mutationFn: async (data: {
       name: string;
-      category: string;
+      category: 'SAVINGS' | 'BILLS' | 'INVESTMENT' | 'EMERGENCY' | 'OTHER';
       targetKobo?: number;
-      description?: string;
     }) => {
       const res = await api.post<Wallet>('/wallets', data);
       return res.data;
@@ -50,7 +49,7 @@ export function useCreateWallet() {
 export function useUpdateWallet() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async ({ id, ...data }: { id: string; name?: string; category?: string; targetKobo?: number; description?: string }) => {
+    mutationFn: async ({ id, ...data }: { id: string; name?: string; category?: string; targetKobo?: number }) => {
       const res = await api.patch<Wallet>(`/wallets/${id}`, data);
       return res.data;
     },

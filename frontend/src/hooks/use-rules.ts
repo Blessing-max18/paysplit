@@ -29,11 +29,11 @@ export function useCreateRule() {
   return useMutation({
     mutationFn: async (data: {
       name: string;
-      walletId?: string;
-      beneficiaryId?: string;
-      method: 'fixed' | 'percentage';
+      destinationType: 'WALLET' | 'BENEFICIARY';
+      destinationId: string;
+      method: 'FIXED' | 'PERCENT';
       amountKobo?: number;
-      percentBps?: number;
+      percentage?: number;
       priority: number;
     }) => {
       const res = await api.post<SplitRule>('/rules', data);
@@ -54,9 +54,9 @@ export function useUpdateRule() {
   return useMutation({
     mutationFn: async ({ id, ...data }: { id: string } & Partial<{
       name: string;
-      method: 'fixed' | 'percentage';
+      method: 'FIXED' | 'PERCENT';
       amountKobo: number;
-      percentBps: number;
+      percentage: number;
       priority: number;
     }>) => {
       const res = await api.patch<SplitRule>(`/rules/${id}`, data);
@@ -93,7 +93,7 @@ export function useActivateRule() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (id: string) => {
-      const res = await api.patch<SplitRule>(`/rules/${id}/activate`);
+      const res = await api.post<SplitRule>(`/rules/${id}/activate`);
       return res.data;
     },
     onSuccess: () => {
@@ -107,7 +107,7 @@ export function usePauseRule() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (id: string) => {
-      const res = await api.patch<SplitRule>(`/rules/${id}/pause`);
+      const res = await api.post<SplitRule>(`/rules/${id}/pause`);
       return res.data;
     },
     onSuccess: () => {

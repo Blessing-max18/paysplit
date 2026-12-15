@@ -1,6 +1,10 @@
 import { useQuery } from '@tanstack/react-query';
 import { api } from '@/lib/api-client';
-import type { Transaction, PaginatedResponse } from '@/types/api';
+
+interface CursorParams {
+  take?: number;
+  cursor?: string;
+}
 
 interface TransactionFilters {
   type?: string;
@@ -9,6 +13,7 @@ interface TransactionFilters {
   to?: string;
   q?: string;
   cursor?: string;
+  take?: number;
 }
 
 export function useTransactions(filters: TransactionFilters = {}) {
@@ -16,10 +21,9 @@ export function useTransactions(filters: TransactionFilters = {}) {
     queryKey: ['transactions', filters],
     queryFn: async () => {
       const params = new URLSearchParams();
-      Object.entries(filters).forEach(([key, value]) => {
-        if (value) params.append(key, value);
-      });
-      const res = await api.get<PaginatedResponse<Transaction>>(`/transactions?${params}`);
+      if (filters.take) params.append('take', String(filters.take));
+      if (filters.cursor) params.append('cursor', filters.cursor);
+      const res = await api.get(`/transactions/transfers?${params}`);
       return res.data;
     },
   });
@@ -29,9 +33,49 @@ export function useTransaction(id: string) {
   return useQuery({
     queryKey: ['transactions', id],
     queryFn: async () => {
-      const res = await api.get<Transaction>(`/transactions/${id}`);
-      return res.data;
+      const res = await api.get(`/transactions/transfers?take=50`);
+      const transfers = res.data as any[];
+      return transfers.find((t: any) => t.id === id) ?? null;
     },
     enabled: !!id,
+  });
+}
+
+export function useSalaryPayments(params: CursorParams = {}) {
+  return useQuery({
+    queryKey: ['transactions', 'salary-payments', params],
+    queryFn: async () => {
+      const searchParams = new URLSearchParams();
+      if (params.take) searchParams.append('take', String(params.take));
+      if (params.cursor) searchParams.append('cursor', params.cursor);
+      const res = await api.get(`/transactions/salary-payments?${searchParams}`);
+      return res.data;
+    },
+  });
+}
+
+export function useTransfers(params: CursorParams = {}) {
+  return useQuery({
+    queryKey: ['transactions', 'transfers', params],
+    queryFn: async () => {
+      const searchParams = new URLSearchParams();
+      if (params.take) searchParams.append('take', String(params.take));
+      if (params.cursor) searchParams.append('cursor', params.cursor);
+      const res = await api.get(`/transactions/transfers?${searchParams}`);
+      return res.data;
+    },
+  });
+}
+
+export function useLedger(params: CursorParams = {}) {
+  return useQuery({
+    queryKey: ['transactions', 'ledger', params],
+    queryFn: async () => {
+      const searchParams = new URLSearchParams();
+      if (params.take) searchParams.append('take', String(params.take));
+      if (params.cursor) searchParams.append('cursor', params.cursor);
+      const res = await api.get(`/transactions/ledger?${searchParams}`);
+      return res.data;
+    },
   });
 }

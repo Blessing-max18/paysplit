@@ -20,7 +20,7 @@ export default function RulesPage() {
   const { data: dashboard } = useDashboard();
   const { data: wallets } = useWallets();
   const { data: beneficiaries } = useBeneficiaries();
-  const [filter, setFilter] = useState<'all' | 'active' | 'paused'>('all');
+  const [filter, setFilter] = useState<'all' | 'ACTIVE' | 'PAUSED'>('all');
   const [page, setPage] = useState(1);
   const [showCreateModal, setShowCreateModal] = useState(false);
   const activateRule = useActivateRule();
@@ -28,23 +28,23 @@ export default function RulesPage() {
   const deleteRule = useDeleteRule();
   const createRule = useCreateRule();
 
-  const [destType, setDestType] = useState<'wallet' | 'beneficiary'>('wallet');
+  const [destType, setDestType] = useState<'WALLET' | 'BENEFICIARY'>('WALLET');
   const [destId, setDestId] = useState('');
-  const [method, setMethod] = useState<'fixed' | 'percentage'>('fixed');
+  const [method, setMethod] = useState<'FIXED' | 'PERCENT'>('FIXED');
 
   const ruleForm = useForm({ defaultValues: { name: '', priority: '10', value: '' } });
 
   const filtered = rules?.filter((r) => filter === 'all' || r.status === filter) || [];
 
   const totalAllocated = rules
-    ?.filter((r) => r.status === 'active')
+    ?.filter((r) => r.status === 'ACTIVE')
     .reduce((sum, r) => sum + (r.amountKobo || 0), 0) || 0;
 
-  const salaryKobo = dashboard?.salaryBalanceKobo || 85000000;
+  const salaryKobo = dashboard?.salaryAccount?.balanceKobo || dashboard?.latestSalary?.amountKobo || 0;
   const remaining = salaryKobo - totalAllocated;
   const percentAllocated = salaryKobo > 0 ? Math.round((totalAllocated / salaryKobo) * 100) : 0;
 
-  const destinations = destType === 'wallet'
+  const destinations = destType === 'WALLET'
     ? (wallets || []).map((w) => ({ value: w.id, label: `${w.name} (current bal: ${formatNaira(w.balanceKobo)})` }))
     : (beneficiaries || []).map((b) => ({ value: b.id, label: b.name }));
 
@@ -55,10 +55,11 @@ export default function RulesPage() {
       name: data.name,
       priority: parseInt(data.priority),
       method,
-      ...(destType === 'wallet' ? { walletId: destId } : { beneficiaryId: destId }),
-      ...(method === 'fixed'
+      destinationType: destType,
+      destinationId: destId,
+      ...(method === 'FIXED'
         ? { amountKobo: Math.round(value * 100) }
-        : { percentBps: Math.round(value * 100) }),
+        : { percentage: value }),
     }, {
       onSuccess: () => {
         setShowCreateModal(false);
@@ -70,9 +71,9 @@ export default function RulesPage() {
 
   // Allocation bar segments
   const ruleSegments = (rules || [])
-    .filter(r => r.status === 'active' && (r.amountKobo || 0) > 0)
+    .filter(r => r.status === 'ACTIVE' && (r.amountKobo || 0) > 0)
     .map(r => ({
-      name: r.wallet?.name || r.beneficiary?.name || r.name,
+      name: (r.destination as any)?.name || r.name,
       pct: salaryKobo > 0 ? ((r.amountKobo || 0) / salaryKobo) * 100 : 0,
     }));
 
@@ -150,7 +151,7 @@ export default function RulesPage() {
                 <input type="text" placeholder="Search" className="text-sm outline-none w-28 bg-transparent" />
               </div>
               <div className="flex items-center rounded-lg border border-gray-200 overflow-hidden text-sm">
-                {(['all', 'active', 'paused'] as const).map((f) => (
+                {(['all', 'ACTIVE', 'PAUSED'] as const).map((f) => (
                   <button
                     key={f}
                     onClick={() => setFilter(f)}
@@ -194,12 +195,12 @@ export default function RulesPage() {
                     </td>
                     <td className="px-4 py-3.5 font-medium text-gray-850">{rule.name}</td>
                     <td className="px-4 py-3.5 text-gray-600">
-                      {rule.wallet?.name || rule.beneficiary?.name || '—'}
+                      {(rule.destination as any)?.name || '—'}
                     </td>
                     <td className="px-4 py-3.5 text-gray-600">
-                      {rule.method === 'fixed'
+                      {rule.method === 'FIXED'
                         ? formatNaira(rule.amountKobo || 0)
-                        : bpsToPercent(rule.percentBps || 0)}
+                        : `${rule.percentage || 0}%`}
                     </td>
                     <td className="px-4 py-3.5 text-gray-500 text-xs">{formatDate(rule.createdAt)}</td>
                     <td className="px-4 py-3.5 text-right font-medium text-gray-850 font-mono">
@@ -210,7 +211,7 @@ export default function RulesPage() {
                         <Link href={`/rules/${rule.id}`} className="p-1.5 hover:bg-gray-100 rounded cursor-pointer">
                           <Edit2 className="w-3.5 h-3.5 text-gray-500" />
                         </Link>
-                        {rule.status === 'active' ? (
+                        {rule.status === 'ACTIVE' ? (
                           <button onClick={() => pauseRule.mutate(rule.id)} className="p-1.5 hover:bg-gray-100 rounded cursor-pointer">
                             <Pause className="w-3.5 h-3.5 text-gray-500" />
                           </button>
@@ -294,46 +295,46 @@ export default function RulesPage() {
                 <div className="grid grid-cols-2 gap-3">
                   <button
                     type="button"
-                    onClick={() => { setDestType('wallet'); setDestId(''); }}
+                    onClick={() => { setDestType('WALLET'); setDestId(''); }}
                     className={`flex items-center gap-3 p-3.5 rounded-xl border text-left cursor-pointer transition-all ${
-                      destType === 'wallet'
+                      destType === 'WALLET'
                         ? 'border-primary-500 bg-primary-50/30 ring-1 ring-primary-500/20'
                         : 'border-gray-200 hover:border-gray-300'
                     }`}
                   >
-                    <div className={`w-9 h-9 rounded-lg flex items-center justify-center ${destType === 'wallet' ? 'bg-gray-850' : 'bg-gray-100'}`}>
-                      <Wallet className={`w-4 h-4 ${destType === 'wallet' ? 'text-white' : 'text-gray-500'}`} />
+                    <div className={`w-9 h-9 rounded-lg flex items-center justify-center ${destType === 'WALLET' ? 'bg-gray-850' : 'bg-gray-100'}`}>
+                      <Wallet className={`w-4 h-4 ${destType === 'WALLET' ? 'text-white' : 'text-gray-500'}`} />
                     </div>
                     <div className="flex-1 min-w-0">
                       <span className="text-sm font-medium text-gray-850 block">Move to Wallet</span>
                       <span className="text-[11px] text-gray-400 truncate block">Internal budget, savings acc...</span>
                     </div>
                     <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center ${
-                      destType === 'wallet' ? 'border-primary-500' : 'border-gray-300'
+                      destType === 'WALLET' ? 'border-primary-500' : 'border-gray-300'
                     }`}>
-                      {destType === 'wallet' && <div className="w-2.5 h-2.5 rounded-full bg-primary-500" />}
+                      {destType === 'WALLET' && <div className="w-2.5 h-2.5 rounded-full bg-primary-500" />}
                     </div>
                   </button>
                   <button
                     type="button"
-                    onClick={() => { setDestType('beneficiary'); setDestId(''); }}
+                    onClick={() => { setDestType('BENEFICIARY'); setDestId(''); }}
                     className={`flex items-center gap-3 p-3.5 rounded-xl border text-left cursor-pointer transition-all ${
-                      destType === 'beneficiary'
+                      destType === 'BENEFICIARY'
                         ? 'border-primary-500 bg-primary-50/30 ring-1 ring-primary-500/20'
                         : 'border-gray-200 hover:border-gray-300'
                     }`}
                   >
-                    <div className={`w-9 h-9 rounded-lg flex items-center justify-center ${destType === 'beneficiary' ? 'bg-gray-850' : 'bg-gray-100'}`}>
-                      <Users className={`w-4 h-4 ${destType === 'beneficiary' ? 'text-white' : 'text-gray-500'}`} />
+                    <div className={`w-9 h-9 rounded-lg flex items-center justify-center ${destType === 'BENEFICIARY' ? 'bg-gray-850' : 'bg-gray-100'}`}>
+                      <Users className={`w-4 h-4 ${destType === 'BENEFICIARY' ? 'text-white' : 'text-gray-500'}`} />
                     </div>
                     <div className="flex-1 min-w-0">
                       <span className="text-sm font-medium text-gray-850 block">Send to Beneficiary</span>
                       <span className="text-[11px] text-gray-400 truncate block">External bank payout</span>
                     </div>
                     <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center ${
-                      destType === 'beneficiary' ? 'border-primary-500' : 'border-gray-300'
+                      destType === 'BENEFICIARY' ? 'border-primary-500' : 'border-gray-300'
                     }`}>
-                      {destType === 'beneficiary' && <div className="w-2.5 h-2.5 rounded-full bg-primary-500" />}
+                      {destType === 'BENEFICIARY' && <div className="w-2.5 h-2.5 rounded-full bg-primary-500" />}
                     </div>
                   </button>
                 </div>
@@ -341,7 +342,7 @@ export default function RulesPage() {
 
               {/* Destination select */}
               <Select
-                label={destType === 'wallet' ? 'Select Wallet *' : 'Select Beneficiary *'}
+                label={destType === 'WALLET' ? 'Select Wallet *' : 'Select Beneficiary *'}
                 options={destinations}
                 placeholder="Choose destination"
                 value={destId}
@@ -354,9 +355,9 @@ export default function RulesPage() {
                 <div className="flex gap-0 mb-3">
                   <button
                     type="button"
-                    onClick={() => setMethod('fixed')}
+                    onClick={() => setMethod('FIXED')}
                     className={`px-4 py-2 text-sm font-medium cursor-pointer transition-colors rounded-l-lg border ${
-                      method === 'fixed'
+                      method === 'FIXED'
                         ? 'bg-gray-850 text-white border-gray-850'
                         : 'bg-white text-gray-500 border-gray-200'
                     }`}
@@ -365,9 +366,9 @@ export default function RulesPage() {
                   </button>
                   <button
                     type="button"
-                    onClick={() => setMethod('percentage')}
+                    onClick={() => setMethod('PERCENT')}
                     className={`px-4 py-2 text-sm font-medium cursor-pointer transition-colors rounded-r-lg border border-l-0 ${
-                      method === 'percentage'
+                      method === 'PERCENT'
                         ? 'bg-gray-850 text-white border-gray-850'
                         : 'bg-white text-gray-500 border-gray-200'
                     }`}
@@ -376,7 +377,7 @@ export default function RulesPage() {
                   </button>
                 </div>
                 <Input
-                  placeholder={method === 'fixed' ? 'e.g ₦30,000' : 'e.g 10'}
+                  placeholder={method === 'FIXED' ? 'e.g ₦30,000' : 'e.g 10'}
                   {...ruleForm.register('value')}
                 />
               </div>

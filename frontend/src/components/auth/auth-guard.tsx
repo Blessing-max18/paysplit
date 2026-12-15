@@ -16,12 +16,12 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
       return;
     }
 
-    if (user && !user.profileComplete && !window.location.pathname.startsWith('/onboarding')) {
+    if (user && !user.phone && !window.location.pathname.startsWith('/onboarding')) {
       router.replace('/onboarding/profile');
       return;
     }
 
-    if (user && user.kycStatus !== 'approved' && user.profileComplete && !window.location.pathname.startsWith('/onboarding')) {
+    if (user && user.kycStatus !== 'APPROVED' && user.phone && !window.location.pathname.startsWith('/onboarding')) {
       router.replace('/onboarding/kyc');
       return;
     }

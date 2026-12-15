@@ -28,7 +28,7 @@ function ResetPasswordContent() {
   });
 
   const onSubmit = (data: z.infer<typeof schema>) => {
-    resetPassword.mutate({ token, password: data.password }, {
+    resetPassword.mutate({ token, password: data.password, confirmPassword: data.confirmPassword }, {
       onSuccess: () => router.push('/login'),
     });
   };
