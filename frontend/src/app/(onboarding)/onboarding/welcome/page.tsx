@@ -80,7 +80,7 @@ export default function WelcomePage() {
             Go to Dashboard
           </button>
           <button
-            onClick={() => router.push('/onboarding/kyc')}
+            onClick={() => router.push('/kyc')}
             className="w-full px-4 py-3.5 rounded-xl bg-primary-500 text-sm font-medium text-white hover:bg-primary-600 transition-colors cursor-pointer"
           >
             Continue to KYC

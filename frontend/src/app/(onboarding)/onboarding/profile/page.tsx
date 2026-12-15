@@ -27,7 +27,7 @@ export default function ProfileOnboardingPage() {
 
   const onSubmit = (data: z.infer<typeof schema>) => {
     updateProfile.mutate(data, {
-      onSuccess: () => router.push('/onboarding/kyc'),
+      onSuccess: () => router.push('/kyc'),
     });
   };
 

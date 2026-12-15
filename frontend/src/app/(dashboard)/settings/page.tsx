@@ -61,9 +61,35 @@ export default function SettingsPage() {
                 <h2 className="text-lg font-semibold text-gray-850">
                   {fullName}
                 </h2>
-                <p className="text-sm text-gray-400">{user?.kycStatus === 'APPROVED' ? 'Verified' : 'Unverified'}</p>
+                <span
+                  className={`inline-flex items-center gap-1.5 mt-1 rounded-full px-2 py-0.5 text-xs font-medium ${
+                    user?.kycStatus === 'APPROVED'
+                      ? 'bg-green-50 text-green-600'
+                      : 'bg-amber-50 text-amber-600'
+                  }`}
+                >
+                  <span
+                    className={`h-1.5 w-1.5 rounded-full ${
+                      user?.kycStatus === 'APPROVED' ? 'bg-green-500' : 'bg-amber-500'
+                    }`}
+                  />
+                  {user?.kycStatus === 'APPROVED' ? 'Verified' : 'Unverified'}
+                </span>
               </div>
             </div>
+
+            {user?.kycStatus !== 'APPROVED' && (
+              <Link
+                href="/kyc"
+                className="flex items-center justify-between gap-3 mb-5 rounded-xl border border-amber-200 bg-amber-50/60 px-4 py-3 hover:bg-amber-50 transition-colors"
+              >
+                <span>
+                  <span className="block text-sm font-medium text-gray-850">Finish verification</span>
+                  <span className="block text-xs text-gray-500">Complete KYC to unlock all features</span>
+                </span>
+                <ChevronRight className="w-4 h-4 text-amber-600 shrink-0" />
+              </Link>
+            )}
 
             <div className="space-y-3 mb-5">
               <div className="flex items-center justify-between">
