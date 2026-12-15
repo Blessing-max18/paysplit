@@ -49,8 +49,37 @@ export default function DashboardPage() {
   ];
 
   const salaryBalance = data?.salaryAccount?.balanceKobo || 0;
-  const splitAllocation = data?.rules?.filter(r => r.status === 'ACTIVE').reduce((sum, r) => sum + (r.amountKobo || 0), 0) || 0;
+  const latestSalaryKobo = data?.latestSalary?.amountKobo || 0;
+  const activeRules = data?.rules?.filter(r => r.status === 'ACTIVE') || [];
+
+  const ruleAmount = (r: { method: string; amountKobo?: number | null; percentage?: number | null }) =>
+    r.method === 'PERCENT'
+      ? Math.round(((r.percentage || 0) / 100) * latestSalaryKobo)
+      : (r.amountKobo || 0);
+
+  const splitAllocation = activeRules.reduce((sum, r) => sum + ruleAmount(r), 0);
   const totalInWallets = data?.wallets?.reduce((sum, w) => sum + (Number(w.balanceKobo) || 0), 0) || 0;
+
+  const activeRulesCount = activeRules.length;
+  const walletCount = data?.wallets?.length || 0;
+  const percentOfSalary = latestSalaryKobo > 0 ? Math.round((splitAllocation / latestSalaryKobo) * 100) : 0;
+  const walletsAlloc = activeRules.filter(r => r.destinationType === 'WALLET').reduce((s, r) => s + ruleAmount(r), 0);
+  const beneficiariesAlloc = activeRules.filter(r => r.destinationType === 'BENEFICIARY').reduce((s, r) => s + ruleAmount(r), 0);
+  const salaryRemaining = Math.max(latestSalaryKobo - splitAllocation, 0);
+  const remainingPct = latestSalaryKobo > 0 ? Math.round((salaryRemaining / latestSalaryKobo) * 100) : 0;
+  const walletsFrac = latestSalaryKobo > 0 ? walletsAlloc / latestSalaryKobo : 0;
+  const beneficiariesFrac = latestSalaryKobo > 0 ? beneficiariesAlloc / latestSalaryKobo : 0;
+
+  const nextRunDate = data?.salaryAccount && user?.salaryDay
+    ? (() => {
+        const now = new Date();
+        const d = new Date(now.getFullYear(), now.getMonth(), user.salaryDay);
+        if (d < now) d.setMonth(d.getMonth() + 1);
+        return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+      })()
+    : null;
+
+  const recentExecutions = data?.recentExecutions || [];
 
   return (
     <div className="space-y-6">
@@ -64,7 +93,7 @@ export default function DashboardPage() {
         <div className="relative z-10 flex items-start justify-between">
           <div>
             <h1 className="text-[28px] font-semibold text-white font-display">
-              {greeting()}, {user?.firstName || 'Paul'}!
+              {greeting()}, {user?.firstName || 'there'}!
             </h1>
             <p className="text-sm text-gray-400 mt-1">
               <span className="font-semibold text-white/80">{today.split(',')[0]},</span> {today.split(',').slice(1).join(',')}
@@ -128,11 +157,13 @@ export default function DashboardPage() {
             {formatNaira(splitAllocation)}
           </p>
           <div className="flex items-center gap-3 mt-2 text-xs">
-            <span className="text-gray-500">6 Split running</span>
-            <span className="text-green-500 font-medium flex items-center gap-0.5">
-              <ArrowUpRight className="w-3 h-3" />
-              72% of Salary
-            </span>
+            <span className="text-gray-500">{activeRulesCount} Split{activeRulesCount === 1 ? '' : 's'} running</span>
+            {percentOfSalary > 0 && (
+              <span className="text-green-500 font-medium flex items-center gap-0.5">
+                <ArrowUpRight className="w-3 h-3" />
+                {percentOfSalary}% of Salary
+              </span>
+            )}
           </div>
         </Card>
 
@@ -147,7 +178,7 @@ export default function DashboardPage() {
           </p>
           <div className="flex items-center gap-3 mt-2 text-xs text-gray-500">
             <span>Active wallets</span>
-            <span className="font-medium text-gray-700">4 Target Pockets</span>
+            <span className="font-medium text-gray-700">{walletCount} Target Pocket{walletCount === 1 ? '' : 's'}</span>
           </div>
         </Card>
 
@@ -158,11 +189,13 @@ export default function DashboardPage() {
             <ChevronRight className="w-4 h-4 text-gray-400" />
           </div>
           <p className="text-[22px] font-bold text-gray-850 mt-2 tracking-tight">
-            Nov 25, 2026
+            {nextRunDate || 'Not scheduled'}
           </p>
           <div className="flex items-center justify-between mt-2 text-xs">
             <span className="text-gray-500">Fund Status:</span>
-            <span className="text-red-500 font-medium">Unavailable</span>
+            <span className={`font-medium ${salaryBalance > 0 ? 'text-green-500' : 'text-red-500'}`}>
+              {salaryBalance > 0 ? 'Available' : 'Unavailable'}
+            </span>
           </div>
         </Card>
       </div>
@@ -192,54 +225,36 @@ export default function DashboardPage() {
               </div>
             </div>
             <div className="flex items-baseline gap-2 mb-6">
-              <span className="text-2xl font-bold text-gray-850 font-mono">₦850,000</span>
-              <span className="text-xs text-green-500 font-medium">+18%</span>
-              <span className="text-xs text-gray-400">from last month</span>
+              <span className="text-2xl font-bold text-gray-850 font-mono">{formatNaira(latestSalaryKobo)}</span>
+              <span className="text-xs text-gray-400">latest salary</span>
             </div>
 
-            {/* Bar chart */}
-            <div className="relative h-[240px]">
-              {/* Y-axis labels */}
-              <div className="absolute left-0 top-0 bottom-6 flex flex-col justify-between text-[10px] text-gray-400 font-mono w-8">
-                <span>₦65</span>
-                <span>₦45</span>
-                <span>₦25</span>
-                <span>₦0</span>
-                <span>-₦25</span>
-                <span>-₦45</span>
-                <span>-₦65</span>
+            {recentExecutions.length > 0 ? (
+              /* Bar chart — allocation per recent execution */
+              <div className="relative h-[240px]">
+                <div className="ml-10 h-full flex items-end gap-2 pb-6 relative">
+                  {recentExecutions.slice(0, 9).map((exec) => {
+                    const maxAlloc = Math.max(...recentExecutions.map(e => e.totalAllocatedKobo || 0), 1);
+                    const pct = ((exec.totalAllocatedKobo || 0) / maxAlloc) * 90;
+                    return (
+                      <div key={exec.id} className="flex-1 flex flex-col items-center justify-end h-full">
+                        <div className="w-full bg-primary-500 rounded-t-sm max-w-[32px]" style={{ height: `${pct}%` }} />
+                      </div>
+                    );
+                  })}
+                </div>
+                <div className="ml-10 flex justify-between text-[10px] text-gray-400">
+                  {recentExecutions.slice(0, 9).map((exec) => (
+                    <span key={exec.id}>{formatDate(exec.createdAt)}</span>
+                  ))}
+                </div>
               </div>
-              {/* Chart area */}
-              <div className="ml-10 h-full flex items-end gap-2 pb-6 relative">
-                {/* Zero line */}
-                <div className="absolute left-0 right-0 top-[52%] border-t border-dashed border-gray-200" />
-
-                {[
-                  { w: 40, b: -20 }, { w: 55, b: -15 }, { w: 35, b: -25 },
-                  { w: 65, b: -30 }, { w: 50, b: -20 }, { w: 70, b: -35 },
-                  { w: 45, b: -15 }, { w: 60, b: -25 }, { w: 80, b: -40 },
-                ].map((bar, i) => (
-                  <div key={i} className="flex-1 flex flex-col items-center gap-0.5 relative h-full justify-center">
-                    {/* Positive bar (wallet) */}
-                    <div
-                      className="w-full bg-primary-500 rounded-t-sm max-w-[32px]"
-                      style={{ height: `${bar.w * 0.45}%` }}
-                    />
-                    {/* Negative bar (beneficiary) */}
-                    <div
-                      className="w-full bg-gray-850 rounded-b-sm max-w-[32px]"
-                      style={{ height: `${Math.abs(bar.b) * 0.45}%` }}
-                    />
-                  </div>
-                ))}
+            ) : (
+              <div className="h-[240px] flex flex-col items-center justify-center text-center">
+                <p className="text-sm text-gray-400">No cash flow data yet</p>
+                <p className="text-xs text-gray-400 mt-1">Your split activity will appear here once salary is received.</p>
               </div>
-              {/* X-axis labels */}
-              <div className="ml-10 flex justify-between text-[10px] text-gray-400">
-                {['Jun 25', 'Jul 25', 'Aug 25', 'Sep 25', 'Oct 25', 'Nov 25', 'Dec 25', 'Jan 25', 'Feb 25'].map(m => (
-                  <span key={m}>{m}</span>
-                ))}
-              </div>
-            </div>
+            )}
           </div>
         </Card>
 
@@ -264,7 +279,7 @@ export default function DashboardPage() {
                   fill="none"
                   stroke="#33A7F5"
                   strokeWidth="24"
-                  strokeDasharray={`${0.56 * 2 * Math.PI * 80} ${2 * Math.PI * 80}`}
+                  strokeDasharray={`${walletsFrac * 2 * Math.PI * 80} ${2 * Math.PI * 80}`}
                   strokeLinecap="round"
                 />
                 {/* Beneficiaries segment (dark) */}
@@ -273,15 +288,15 @@ export default function DashboardPage() {
                   fill="none"
                   stroke="#0F324A"
                   strokeWidth="24"
-                  strokeDasharray={`${0.16 * 2 * Math.PI * 80} ${2 * Math.PI * 80}`}
-                  strokeDashoffset={`${-0.56 * 2 * Math.PI * 80}`}
+                  strokeDasharray={`${beneficiariesFrac * 2 * Math.PI * 80} ${2 * Math.PI * 80}`}
+                  strokeDashoffset={`${-walletsFrac * 2 * Math.PI * 80}`}
                   strokeLinecap="round"
                 />
               </svg>
               <div className="absolute inset-0 flex flex-col items-center justify-center">
                 <span className="text-[10px] text-gray-400">Salary Remaining</span>
-                <span className="text-xl font-bold text-gray-850 font-mono">₦237,500</span>
-                <span className="text-xs text-green-500 font-medium">28% Left</span>
+                <span className="text-xl font-bold text-gray-850 font-mono">{formatNaira(salaryRemaining)}</span>
+                <span className="text-xs text-green-500 font-medium">{remainingPct}% Left</span>
               </div>
             </div>
           </div>
@@ -290,14 +305,14 @@ export default function DashboardPage() {
           <div className="grid grid-cols-2 gap-4 border-t border-gray-100 pt-4">
             <Link href="/wallets" className="flex items-center justify-between group">
               <div>
-                <p className="text-lg font-bold text-gray-850 font-mono">₦477,500</p>
+                <p className="text-lg font-bold text-gray-850 font-mono">{formatNaira(walletsAlloc)}</p>
                 <p className="text-xs text-gray-500">Wallets</p>
               </div>
               <ChevronRight className="w-4 h-4 text-gray-400 group-hover:text-gray-600" />
             </Link>
-            <Link href="/wallets" className="flex items-center justify-between group">
+            <Link href="/beneficiaries" className="flex items-center justify-between group">
               <div>
-                <p className="text-lg font-bold text-gray-850 font-mono">₦135,000</p>
+                <p className="text-lg font-bold text-gray-850 font-mono">{formatNaira(beneficiariesAlloc)}</p>
                 <p className="text-xs text-gray-500">Beneficiaries</p>
               </div>
               <ChevronRight className="w-4 h-4 text-gray-400 group-hover:text-gray-600" />
@@ -392,7 +407,7 @@ export default function DashboardPage() {
           </div>
 
           <div className="flex items-center justify-between px-6 py-4 border-t border-gray-100">
-            <span className="text-xs text-gray-400">Showing 5 of 7 activity entries</span>
+            <span className="text-xs text-gray-400">Showing {Math.min(recentExecutions.length, 5)} of {recentExecutions.length} activity entries</span>
             <Link href="/transactions" className="text-xs text-primary-500 hover:text-primary-600 font-medium flex items-center gap-1">
               View Full Ledger <ChevronRight className="w-3 h-3" />
             </Link>

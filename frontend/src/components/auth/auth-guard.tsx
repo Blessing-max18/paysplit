@@ -41,16 +41,11 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
       router.replace('/onboarding/profile');
       return;
     }
-
-    if (user.kycStatus !== 'APPROVED') {
-      router.replace('/onboarding/kyc');
-      return;
-    }
   }, [mounted, isAuthenticated, user, pathname, router]);
 
   // Not ready, or redirecting away — keep showing the loader.
   if (!mounted || !isAuthenticated || isLoading || !user) return <Loading />;
-  if (!user.emailVerified || !user.phone || user.kycStatus !== 'APPROVED') return <Loading />;
+  if (!user.emailVerified || !user.phone) return <Loading />;
 
   return <>{children}</>;
 }

@@ -168,6 +168,13 @@ export default function KycPage() {
               <Button className="w-full" onClick={handleIdSubmit} loading={loading}>
                 Continue
               </Button>
+
+              <button
+                onClick={() => router.push('/dashboard')}
+                className="w-full text-sm text-gray-500 hover:text-gray-700 cursor-pointer"
+              >
+                Skip for now
+              </button>
             </div>
           )}
 
@@ -216,8 +223,8 @@ export default function KycPage() {
                   <p className="text-sm text-gray-500">We&apos;re reviewing your submission. This usually takes a few minutes.</p>
                   <div className="flex gap-3">
                     <Button variant="outline" className="flex-1" onClick={checkStatus}>Check Status</Button>
-                    <Button className="flex-1" onClick={() => router.push('/onboarding/salary-account')}>
-                      Continue Anyway
+                    <Button className="flex-1" onClick={() => router.push('/dashboard')}>
+                      Skip for now
                     </Button>
                   </div>
                 </>
