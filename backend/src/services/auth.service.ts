@@ -15,6 +15,12 @@ const TOKEN_TTL: Record<TokenType, number> = {
   REFRESH: 30 * 24 * HOUR,
 };
 
+const ARGON2_OPTS = {
+  memoryCost: 16384,
+  timeCost: 2,
+  parallelism: 1,
+};
+
 export class AuthService {
   constructor(
     private readonly prisma: PrismaClient,
@@ -31,15 +37,15 @@ export class AuthService {
 
     const existing = await this.prisma.user.findUnique({ where: { email } });
     if (existing) {
-      if (!existing.emailVerifiedAt) await this.sendVerificationEmail(existing);
+      if (!existing.emailVerifiedAt) this.sendVerificationEmail(existing).catch(() => {});
       return genericReply;
     }
 
     const user = await this.prisma.user.create({
-      data: { email, firstName: dto.firstName.trim(), lastName: dto.lastName.trim(), passwordHash: await argon2.hash(dto.password) },
+      data: { email, firstName: dto.firstName.trim(), lastName: dto.lastName.trim(), passwordHash: await argon2.hash(dto.password, ARGON2_OPTS) },
     });
     await this.audit.log({ action: 'auth.signup', actorId: user.id, entityType: 'User', entityId: user.id, ip });
-    await this.sendVerificationEmail(user);
+    this.sendVerificationEmail(user).catch(() => {});
     return genericReply;
   }
 
@@ -57,7 +63,7 @@ export class AuthService {
 
   async resendVerification(email: string) {
     const user = await this.prisma.user.findUnique({ where: { email: email.trim().toLowerCase() } });
-    if (user && !user.emailVerifiedAt) await this.sendVerificationEmail(user);
+    if (user && !user.emailVerifiedAt) this.sendVerificationEmail(user).catch(() => {});
     return { message: 'If the account exists and is unverified, a new link has been sent.' };
   }
 
@@ -127,7 +133,7 @@ export class AuthService {
   async resetPassword(dto: { token: string; password: string; confirmPassword: string }, ip?: string) {
     if (dto.password !== dto.confirmPassword) throw new BadRequestError('Passwords do not match');
     const record = await this.useToken(dto.token, 'PASSWORD_RESET');
-    await this.prisma.user.update({ where: { id: record.userId }, data: { passwordHash: await argon2.hash(dto.password) } });
+    await this.prisma.user.update({ where: { id: record.userId }, data: { passwordHash: await argon2.hash(dto.password, ARGON2_OPTS) } });
     await this.revokeAllRefreshTokens(record.userId);
     await this.audit.log({ action: 'auth.password_reset', actorId: record.userId, ip });
     return { message: 'Password updated. Please log in again.' };
@@ -136,7 +142,7 @@ export class AuthService {
   async changePassword(userId: string, current: string, next: string) {
     const user = await this.prisma.user.findUniqueOrThrow({ where: { id: userId } });
     if (!(await argon2.verify(user.passwordHash, current))) throw new BadRequestError('Current password is incorrect');
-    await this.prisma.user.update({ where: { id: userId }, data: { passwordHash: await argon2.hash(next) } });
+    await this.prisma.user.update({ where: { id: userId }, data: { passwordHash: await argon2.hash(next, ARGON2_OPTS) } });
     await this.revokeAllRefreshTokens(userId);
     await this.audit.log({ action: 'auth.password_changed', actorId: userId });
     return { message: 'Password changed. Please log in again on your other devices.' };

@@ -29,7 +29,10 @@ const app = express();
 
 app.set('trust proxy', 1);
 app.use(helmet());
-app.use(cors({ origin: container.env.APP_URL, credentials: true }));
+app.use(cors({
+  origin: (origin, cb) => cb(null, true),
+  credentials: true,
+}));
 app.use(express.json({ limit: '2mb' }));
 
 const limiter = rateLimit({
