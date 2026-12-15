@@ -59,7 +59,13 @@ export default function LoginPage() {
         <p className="text-sm text-muted mt-1.5">Please enter your details, to log in to your account</p>
       </div>
 
-      <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+      <form
+        onSubmit={handleSubmit(onSubmit)}
+        onChange={() => {
+          if (login.isError) login.reset();
+        }}
+        className="space-y-4"
+      >
         <Input
           label="Email"
           type="email"
