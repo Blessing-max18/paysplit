@@ -16,7 +16,7 @@ import { useCreateRule } from '@/hooks/use-rules';
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
 import { toast } from 'sonner';
-import { Briefcase, PiggyBank, Users, RefreshCw, Check, Wallet, Users2 } from 'lucide-react';
+import { Briefcase, PiggyBank, Users, RefreshCw, Check, Wallet, Users2, X } from 'lucide-react';
 
 const STEPS = [
   { label: 'Income', sub: 'Salary Info', Icon: Briefcase },
@@ -101,6 +101,19 @@ export default function SetupPage() {
       router.replace('/kyc');
     }
   }, [user, router]);
+
+  // Let people leave the wizard: the overlay covers the navbar, so without
+  // these there is no way out once past the first step.
+  const exitSetup = () => router.push('/dashboard');
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') exitSetup();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // Auto-resolve bank account
   useEffect(() => {
@@ -229,6 +242,14 @@ export default function SetupPage() {
       <div className="w-full max-w-[640px] bg-white rounded-2xl shadow-xl my-auto">
         {/* Header */}
         <div className="relative px-6 sm:px-10 pt-8 pb-5 text-center rounded-t-2xl bg-gradient-to-b from-primary-50/60 to-white">
+          <button
+            onClick={exitSetup}
+            aria-label="Close setup"
+            title="Close (Esc)"
+            className="absolute top-4 right-4 w-8 h-8 flex items-center justify-center rounded-full text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors cursor-pointer"
+          >
+            <X className="w-4 h-4" />
+          </button>
           <h1 className="text-xl font-semibold text-gray-850">Configure your Salary Partitions</h1>
           <p className="text-sm text-gray-500 mt-1">
             Complete 5 steps to activate automated payroll distribution.
@@ -578,6 +599,16 @@ export default function SetupPage() {
               </button>
             </div>
           )}
+
+          {/* Always-available way out of the wizard */}
+          <div className="mt-5 text-center">
+            <button
+              onClick={exitSetup}
+              className="text-sm text-gray-500 hover:text-gray-700 cursor-pointer"
+            >
+              I&apos;ll do this later
+            </button>
+          </div>
         </div>
       </div>
     </div>

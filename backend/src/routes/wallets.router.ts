@@ -5,15 +5,27 @@ import { authenticate, requireEmailVerified, requireKyc } from '../middleware/au
 import { validateBody } from '../middleware/validate';
 import { requireIdempotencyKey } from '../lib/idempotency';
 
+// Must stay in step with the WalletCategory enum in prisma/schema.prisma.
+const walletCategories = [
+  'SAVINGS',
+  'EMERGENCY',
+  'RENT',
+  'BILLS',
+  'EDUCATION',
+  'TRAVEL',
+  'INVESTMENT',
+  'OTHER',
+] as const;
+
 const createSchema = z.object({
   name: z.string().min(1).max(100),
-  category: z.enum(['SAVINGS', 'BILLS', 'INVESTMENT', 'EMERGENCY', 'OTHER']),
+  category: z.enum(walletCategories),
   targetKobo: z.number().int().min(0).optional(),
 });
 
 const updateSchema = z.object({
   name: z.string().min(1).max(100).optional(),
-  category: z.enum(['SAVINGS', 'BILLS', 'INVESTMENT', 'EMERGENCY', 'OTHER']).optional(),
+  category: z.enum(walletCategories).optional(),
   targetKobo: z.number().int().min(0).optional(),
 });
 

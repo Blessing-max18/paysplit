@@ -4,9 +4,21 @@ import { Container } from '../container';
 import { authenticate, requireEmailVerified, requireKyc } from '../middleware/auth.middleware';
 import { validateBody } from '../middleware/validate';
 
+// Must stay in step with the BeneficiaryCategory enum in prisma/schema.prisma.
+// SAVINGS/INVESTMENT/CHARITY are not valid there and would fail at the database.
+const beneficiaryCategories = [
+  'FAMILY',
+  'PERSONAL',
+  'RENT',
+  'UTILITIES',
+  'EDUCATION',
+  'BILLS',
+  'OTHER',
+] as const;
+
 const createSchema = z.object({
   name: z.string().min(1).max(100),
-  category: z.enum(['FAMILY', 'SAVINGS', 'BILLS', 'INVESTMENT', 'CHARITY', 'OTHER']),
+  category: z.enum(beneficiaryCategories),
   bankCode: z.string().min(1),
   accountNumber: z.string().length(10),
   narration: z.string().max(100).optional(),
@@ -14,7 +26,7 @@ const createSchema = z.object({
 
 const updateSchema = z.object({
   name: z.string().min(1).max(100).optional(),
-  category: z.enum(['FAMILY', 'SAVINGS', 'BILLS', 'INVESTMENT', 'CHARITY', 'OTHER']).optional(),
+  category: z.enum(beneficiaryCategories).optional(),
   narration: z.string().max(100).optional(),
   bankCode: z.string().min(1).optional(),
   accountNumber: z.string().length(10).optional(),

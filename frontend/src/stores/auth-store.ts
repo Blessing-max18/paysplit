@@ -41,3 +41,14 @@ export const useAuthStore = create<AuthState>()(
     }
   )
 );
+
+// Keep tabs in step. Refresh tokens are single-use on the server, and reusing a
+// rotated one makes it revoke every session — so a tab must never keep running
+// on a stale copy after another tab signs in, signs out, or rotates tokens.
+if (typeof window !== 'undefined') {
+  window.addEventListener('storage', (event) => {
+    if (event.key === 'paysplit-auth') {
+      useAuthStore.persist.rehydrate();
+    }
+  });
+}

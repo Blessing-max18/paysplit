@@ -29,6 +29,64 @@ if (USE_MOCKS) {
   );
 }
 
+const AUTH_STORAGE_KEY = 'paysplit-auth';
+const REFRESH_LOCK_KEY = 'paysplit-auth-refresh-lock';
+const REFRESH_LOCK_TTL = 10_000;
+
+/**
+ * Read the tokens straight out of localStorage rather than this tab's in-memory
+ * copy. Refresh tokens are single-use on the server and reusing a rotated one
+ * trips its theft detection, which revokes every session the user has.
+ */
+function readPersistedTokens(): { accessToken?: string; refreshToken?: string } | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = window.localStorage.getItem(AUTH_STORAGE_KEY);
+    if (!raw) return null;
+    return JSON.parse(raw)?.state ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/** Best-effort cross-tab lock so only one tab performs the rotation. */
+function takeRefreshLock(): boolean {
+  if (typeof window === 'undefined') return true;
+  try {
+    const heldAt = Number(window.localStorage.getItem(REFRESH_LOCK_KEY) || 0);
+    if (heldAt && Date.now() - heldAt < REFRESH_LOCK_TTL) return false;
+    window.localStorage.setItem(REFRESH_LOCK_KEY, String(Date.now()));
+    return true;
+  } catch {
+    return true;
+  }
+}
+
+function releaseRefreshLock() {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.removeItem(REFRESH_LOCK_KEY);
+  } catch {
+    /* ignore */
+  }
+}
+
+/** Wait for whichever tab holds the lock to publish a rotated token. */
+async function waitForRotatedToken(
+  previousRefresh: string | undefined,
+  timeoutMs = REFRESH_LOCK_TTL,
+): Promise<string | null> {
+  const startedAt = Date.now();
+  while (Date.now() - startedAt < timeoutMs) {
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    const stored = readPersistedTokens();
+    if (stored?.refreshToken && stored.refreshToken !== previousRefresh && stored.accessToken) {
+      return stored.accessToken;
+    }
+  }
+  return null;
+}
+
 let isRefreshing = false;
 let failedQueue: Array<{
   resolve: (token: string) => void;
@@ -72,11 +130,32 @@ api.interceptors.response.use(
     originalRequest._retry = true;
     isRefreshing = true;
 
-    try {
-      const refreshToken = useAuthStore.getState().refreshToken;
-      if (!refreshToken) throw new Error('No refresh token');
+    let attemptedRefresh: string | undefined;
 
-      const { data } = await axios.post(`${API_BASE}/auth/refresh`, { refreshToken });
+    const adoptToken = (accessToken: string) => {
+      useAuthStore.persist.rehydrate();
+      processQueue(null, accessToken);
+      originalRequest.headers.Authorization = `Bearer ${accessToken}`;
+      return api(originalRequest);
+    };
+
+    try {
+      // Prefer the newest token any tab has stored over this tab's stale copy.
+      const persisted = readPersistedTokens();
+      attemptedRefresh =
+        persisted?.refreshToken ?? useAuthStore.getState().refreshToken ?? undefined;
+      if (!attemptedRefresh) throw new Error('No refresh token');
+
+      // If another tab is already rotating, wait for its result instead of
+      // sending our copy — a second use would revoke every session.
+      if (!takeRefreshLock()) {
+        const adopted = await waitForRotatedToken(attemptedRefresh);
+        if (adopted) return adoptToken(adopted);
+      }
+
+      const { data } = await axios.post(`${API_BASE}/auth/refresh`, {
+        refreshToken: attemptedRefresh,
+      });
       const { accessToken, refreshToken: newRefreshToken } = data;
 
       useAuthStore.getState().setTokens(accessToken, newRefreshToken);
@@ -85,6 +164,10 @@ api.interceptors.response.use(
       originalRequest.headers.Authorization = `Bearer ${accessToken}`;
       return api(originalRequest);
     } catch (refreshError) {
+      // Another tab may have rotated while our call was in flight.
+      const adopted = await waitForRotatedToken(attemptedRefresh, 1500);
+      if (adopted) return adoptToken(adopted);
+
       processQueue(refreshError, null);
       useAuthStore.getState().logout();
       if (typeof window !== 'undefined') {
@@ -92,6 +175,7 @@ api.interceptors.response.use(
       }
       return Promise.reject(refreshError);
     } finally {
+      releaseRefreshLock();
       isRefreshing = false;
     }
   }
