@@ -17,6 +17,7 @@ import { WebhooksService } from './services/webhooks.service';
 import { AdminService } from './services/admin.service';
 
 import { ZeptoMailProvider } from './providers/zeptomail.provider';
+import { ResendProvider } from './providers/resend.provider';
 import { HePaidProvider } from './providers/hepaid.provider';
 import { DojahProvider } from './providers/dojah.provider';
 import { SandboxKycProvider } from './providers/sandbox-kyc.provider';
@@ -25,7 +26,9 @@ export function createContainer() {
   const env = getEnv();
   const prisma = getPrisma();
 
-  const emailProvider = new ZeptoMailProvider(env);
+  const emailProvider = env.RESEND_API_KEY
+    ? new ResendProvider(env)
+    : new ZeptoMailProvider(env);
   const paymentProvider = new HePaidProvider(env);
   const verificationProvider = env.SANDBOX_MODE
     ? new SandboxKycProvider()

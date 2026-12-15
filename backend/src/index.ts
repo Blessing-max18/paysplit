@@ -76,6 +76,29 @@ app.get('/health', (_req, res) => {
 app.get('/debug/test-email', async (_req, res) => {
   const to = _req.query.to as string;
   if (!to) return res.status(400).json({ error: 'Pass ?to=email@example.com' });
+  const port = _req.query.port ? Number(_req.query.port) : undefined;
+  if (port) {
+    const nodemailer = await import('nodemailer');
+    const transporter = nodemailer.createTransport({
+      host: container.env.SMTP_HOST,
+      port,
+      secure: port === 465,
+      auth: { user: container.env.SMTP_USER, pass: container.env.SMTP_PASS },
+      connectionTimeout: 10000,
+      greetingTimeout: 10000,
+      socketTimeout: 15000,
+    });
+    const start = Date.now();
+    try {
+      const info = await transporter.sendMail({
+        from: `"${container.env.EMAIL_FROM_NAME}" <${container.env.EMAIL_FROM}>`,
+        to, subject: `PaySplit Port ${port} Test`, text: `SMTP port ${port} test`, html: `<p>SMTP port <b>${port}</b> works!</p>`,
+      });
+      return res.json({ ok: true, ms: Date.now() - start, port, messageId: info.messageId, response: info.response });
+    } catch (err) {
+      return res.json({ ok: false, ms: Date.now() - start, port, error: (err as Error).message });
+    }
+  }
   const start = Date.now();
   try {
     await container.emailProvider.send({
@@ -85,9 +108,9 @@ app.get('/debug/test-email', async (_req, res) => {
       html: '<p>If you see this, <b>SMTP works from Render</b>.</p>',
       idempotencyKey: `test:${Date.now()}`,
     });
-    res.json({ ok: true, ms: Date.now() - start, to, from: container.env.EMAIL_FROM, host: container.env.SMTP_HOST });
+    res.json({ ok: true, ms: Date.now() - start, to, from: container.env.EMAIL_FROM, host: container.env.SMTP_HOST, port: container.env.SMTP_PORT });
   } catch (err) {
-    res.json({ ok: false, ms: Date.now() - start, error: (err as Error).message, to, from: container.env.EMAIL_FROM, host: container.env.SMTP_HOST });
+    res.json({ ok: false, ms: Date.now() - start, error: (err as Error).message, to, from: container.env.EMAIL_FROM, host: container.env.SMTP_HOST, port: container.env.SMTP_PORT });
   }
 });
 

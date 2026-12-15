@@ -22,11 +22,13 @@ const envSchema = z.object({
   DOJAH_SECRET_KEY: z.string().default(''),
   DOJAH_BASE_URL: z.string().url().default('https://sandbox.dojah.io'),
 
+  RESEND_API_KEY: z.string().default(''),
+
   SMTP_HOST: z.string().default('smtp.gmail.com'),
   SMTP_PORT: z.coerce.number().default(587),
   SMTP_USER: z.string().default(''),
   SMTP_PASS: z.string().default(''),
-  EMAIL_FROM: z.string().default(''),
+  EMAIL_FROM: z.string().default('onboarding@resend.dev'),
   EMAIL_FROM_NAME: z.string().min(1).default('PaySplit'),
 
   KYC_MIN_FACE_MATCH: z.coerce.number().default(90),
