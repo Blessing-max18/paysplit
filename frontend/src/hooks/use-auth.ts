@@ -18,9 +18,15 @@ export function useLogin() {
     onError: (error: any) => {
       const msg = error.response?.data?.message;
       if (error.code === 'ERR_NETWORK') {
-        toast.error('Network error — please check your connection');
+        toast.error('Network error', {
+          description: 'Please check your internet connection and try again.',
+          duration: 10000,
+        });
       } else {
-        toast.error(msg || 'Login failed');
+        toast.error('Login failed', {
+          description: msg || 'Incorrect email or password. Please try again.',
+          duration: 10000,
+        });
       }
     },
   });

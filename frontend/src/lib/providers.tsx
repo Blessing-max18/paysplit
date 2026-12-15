@@ -21,7 +21,17 @@ export function Providers({ children }: { children: React.ReactNode }) {
   return (
     <QueryClientProvider client={queryClient}>
       {children}
-      <Toaster position="top-right" richColors closeButton />
+      <Toaster
+        position="top-center"
+        richColors
+        closeButton
+        duration={6000}
+        toastOptions={{
+          classNames: {
+            toast: 'text-sm',
+          },
+        }}
+      />
     </QueryClientProvider>
   );
 }
