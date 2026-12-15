@@ -25,9 +25,7 @@ export default function LoginPage() {
   });
 
   const onSubmit = async (data: FormData) => {
-    login.mutate(data, {
-      onSuccess: () => router.push('/dashboard'),
-    });
+    login.mutate(data);
   };
 
   return (

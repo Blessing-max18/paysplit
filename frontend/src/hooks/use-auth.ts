@@ -14,6 +14,7 @@ export function useLogin() {
     onSuccess: (data) => {
       setTokens(data.accessToken, data.refreshToken);
       toast.success('Logged in successfully');
+      window.location.href = '/dashboard';
     },
     onError: (error: any) => {
       const msg = error.response?.data?.message;
