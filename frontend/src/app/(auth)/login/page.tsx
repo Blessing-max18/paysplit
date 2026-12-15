@@ -8,7 +8,7 @@ import { useRouter } from 'next/navigation';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
-import { X, AlertCircle } from 'lucide-react';
+import { X } from 'lucide-react';
 
 const schema = z.object({
   email: z.string().email('Enter a valid email'),
@@ -70,7 +70,7 @@ export default function LoginPage() {
           label="Email"
           type="email"
           placeholder="Enter your email"
-          error={errors.email?.message}
+          error={errors.email?.message || loginErrorMessage || undefined}
           autoComplete="email"
           {...register('email')}
         />
@@ -97,13 +97,6 @@ export default function LoginPage() {
         <Button type="submit" className="w-full" size="lg" loading={login.isPending}>
           Confirm
         </Button>
-
-        {loginErrorMessage && (
-          <div className="flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 px-3.5 py-3 text-[13px] text-red-600">
-            <AlertCircle className="w-4 h-4 mt-0.5 shrink-0" />
-            <span>{loginErrorMessage}</span>
-          </div>
-        )}
       </form>
 
       <p className="text-center text-sm text-muted mt-7">
