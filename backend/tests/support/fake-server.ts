@@ -5,10 +5,24 @@
  * providers are in-memory, so it needs no credentials and reaches no live
  * service. It is for browser tests only and is never built into dist/.
  */
-import { applyTestEnv } from './env';
+import { execSync } from 'child_process';
+import { applyTestEnv, TEST_DATABASE_URL } from './env';
 
 applyTestEnv();
 process.env.PORT = process.env.FAKE_API_PORT ?? '4010';
+
+/**
+ * Apply the schema before serving. The jest suite does this in its global
+ * setup, but this server is also started on its own — by Playwright and by
+ * hand — and a freshly created container has no tables at all.
+ */
+if (!/localhost|127\.0\.0\.1/.test(TEST_DATABASE_URL)) {
+  throw new Error('Refusing to start the fake API against a non-local database.');
+}
+execSync('npx prisma migrate deploy', {
+  stdio: 'inherit',
+  env: { ...process.env, DATABASE_URL: TEST_DATABASE_URL },
+});
 
 import { validateEnv } from '../../src/config/env';
 import { createContainer } from '../../src/container';
