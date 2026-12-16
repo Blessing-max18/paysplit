@@ -97,20 +97,6 @@ export class FakePaymentProvider implements PaymentProvider {
     return this.payIns.get(reference) ?? null;
   }
 
-  async createTestPayIn(input: { reference: string; amountKobo: bigint; email: string }) {
-    // The real gateway settles asynchronously; here it is immediately findable,
-    // which is what the confirmation job polls for.
-    this.payIns.set(input.reference, {
-      providerRef: input.reference,
-      amountKobo: input.amountKobo,
-      currency: 'NGN',
-      successful: true,
-      accountRef: input.reference,
-      customerEmail: input.email,
-      paidAt: new Date(),
-    });
-  }
-
   async transfer(input: {
     reference: string;
     amountKobo: bigint;

@@ -3,7 +3,7 @@ import { Prisma, PrismaClient } from '@prisma/client';
 import { AuditService } from './audit.service';
 import { maskTail } from '../lib/crypto';
 import { LedgerService } from './ledger.service';
-import { PaymentProvider } from '../providers/payment.provider';
+import { SalaryService } from './salary.service';
 import { BadGatewayError, BadRequestError, ConflictError, NotFoundError } from '../lib/errors';
 
 const PAGE = 20;
@@ -20,7 +20,7 @@ export class AdminService {
     private readonly prisma: PrismaClient,
     private readonly ledger: LedgerService,
     private readonly audit: AuditService,
-    private readonly payments: PaymentProvider,
+    private readonly salary: SalaryService,
   ) {}
 
   async stats() {
@@ -244,12 +244,28 @@ export class AdminService {
     });
 
     try {
-      await this.payments.createTestPayIn({ reference: `adminpay-${payIn.id}`, amountKobo: payIn.amountKobo, email: user.email });
+      // A test salary is a simulation, which is what the button has always
+      // claimed to be. It used to ask the provider to open a real bank-transfer
+      // charge instead, and such a charge only settles when somebody actually
+      // sends money to it — so every test salary sat at "Awaiting provider"
+      // until it was failed an hour later, and no split ever ran.
+      //
+      // Recording it here takes exactly the path a confirmed real salary takes:
+      // the payment is marked isTest, the ledger is credited and the split runs.
+      await this.salary.recordPayIn({
+        providerRef: `adminpay-${payIn.id}`,
+        accountRef: `adminpay-${payIn.id}`,
+        amountKobo: payIn.amountKobo,
+        currency: 'NGN',
+        successful: true,
+        customerEmail: user.email,
+        paidAt: new Date(),
+      });
     } catch (err) {
       const reason = (err as Error).message;
       console.error(`Test pay-in ${payIn.id} failed: ${reason}`);
       await this.prisma.adminPayIn.update({ where: { id: payIn.id }, data: { status: 'FAILED', reason } });
-      throw new BadGatewayError(`The provider refused the pay-in: ${reason}`);
+      throw new BadGatewayError(`The test salary could not be credited: ${reason}`);
     }
     return this.payIn(payIn.id);
   }

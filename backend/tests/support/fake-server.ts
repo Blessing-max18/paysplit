@@ -79,13 +79,6 @@ app.post('/test/clear-admins', async (_req, res) => {
   res.json({ ok: true });
 });
 
-/** Test-only: runs the job that confirms a test pay-in, instead of waiting for cron. */
-app.post('/test/run-payin-job', async (_req, res) => {
-  const { JobsRunner } = await import('../../src/jobs');
-  await new JobsRunner(container).confirmTestPayIns(0);
-  res.json({ ok: true });
-});
-
 const port = Number(process.env.PORT);
 app.listen(port, () => {
   console.log(`Fake PaySplit API listening on ${port}`);

@@ -37,21 +37,18 @@ async function createActiveRule(user: TestUser, body: Record<string, unknown>) {
   return res.body;
 }
 
-/** Sends a test salary, then runs the job that confirms it, as the cron would. */
+/**
+ * Sends a test salary. It is credited and split before the call returns, so
+ * there is nothing to wait for.
+ */
 async function sendSalary(admin: TestUser, user: TestUser, amountKobo: number) {
-  await request(app)
+  const res = await request(app)
     .post(`${API}/admin/pay-ins`)
     .set(auth(admin))
     .set('Idempotency-Key', `pay-${Date.now()}-${Math.random()}`)
     .send({ userId: user.id, amountKobo })
     .expect(201);
-
-  await runConfirmationJob();
-}
-
-async function runConfirmationJob() {
-  const { JobsRunner } = await import('../../src/jobs');
-  await new JobsRunner(getHarness().container).confirmTestPayIns(0);
+  return res.body;
 }
 
 async function walletBalances(user: TestUser): Promise<Record<string, number>> {
@@ -164,9 +161,43 @@ describe('salary split', () => {
     expect(payments.transfers.size).toBe(1);
     expect([...payments.transfers.values()][0].status).toBe('SUCCESS');
 
-    // Re-running confirmation must not produce a second payout.
-    await runConfirmationJob();
-    expect(payments.transfers.size).toBe(1);
+    // A second salary is a second payout — that part is meant to happen.
+    const send = () =>
+      request(app)
+        .post(`${API}/admin/pay-ins`)
+        .set(auth(admin))
+        .set('Idempotency-Key', 'one-click-sent-twice')
+        .send({ userId: user.id, amountKobo: 10_000_000 })
+        .expect(201);
+
+    await send();
+    expect(payments.transfers.size).toBe(2);
+
+    // But the same click arriving twice is not. The idempotency key must stop
+    // the second one before it credits anything or pays anybody.
+    await send();
+    expect(payments.transfers.size).toBe(2);
+  });
+
+  it('credits a test salary without waiting for the provider to confirm it', async () => {
+    const admin = await createAdmin();
+    const user = await createOnboardedUser();
+    const wallet = await createWallet(user, 'Savings');
+    await createActiveRule(user, {
+      name: 'savings', destinationType: 'WALLET', destinationId: wallet.id,
+      method: 'PERCENT', percentage: 30, priority: 1,
+    });
+
+    // A test salary used to open a real bank-transfer charge at the provider,
+    // which settles only when somebody actually pays it. In production none
+    // ever did: every test salary sat at "Awaiting provider" and was failed an
+    // hour later. The fake provider settled instantly, so this suite never saw
+    // it. Nothing is run between the send and these assertions on purpose.
+    const payIn = await sendSalary(admin, user, 10_000_000);
+
+    expect(payIn.status).toBe('CONFIRMED');
+    expect((await walletBalances(user)).Savings).toBe(3_000_000);
+    expect(await salaryBalance(admin, user)).toBe(7_000_000);
   });
 
   it('leaves the money alone when the user has no active rules', async () => {

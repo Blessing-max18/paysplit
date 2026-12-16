@@ -30,18 +30,20 @@ const STATUS_STYLES: Record<PayInRecord['status'], string> = {
 /**
  * Drives a test salary pay-in for one user.
  *
- * The provider confirms asynchronously: the API answers REQUESTED, then a
- * background job polls the gateway and the split runs once it is CONFIRMED.
- * So this reports what was accepted, not what has settled.
+ * The API credits it and runs the split before it answers, so a send comes back
+ * CONFIRMED. The status of each one is still shown rather than assumed: a send
+ * can fail, and pay-ins made before test salaries were simulated are still out
+ * there waiting on a provider that will never confirm them.
  */
 export function SendTestSalary({ userId, payIn }: { userId: string; payIn?: Eligibility }) {
   const createPayIn = useAdminCreatePayIn();
   const queryClient = useQueryClient();
   const [amount, setAmount] = useState('500000');
 
-  // The pay-in is only REQUESTED when the call returns; a background job confirms
-  // it with the provider and the split runs after that. Without this the page
-  // would sit on pre-send data and look as though nothing happened.
+  // The pay-in and the split are done when the call returns, and the mutation
+  // invalidates for those. The payouts they trigger are not: a transfer sits at
+  // PENDING until the provider answers or the reconcile job picks it up, so keep
+  // refreshing for a few minutes to show where each one ended up.
   useEffect(() => {
     if (!createPayIn.isSuccess) return;
     const startedAt = Date.now();
@@ -127,16 +129,17 @@ export function SendTestSalary({ userId, payIn }: { userId: string; payIn?: Elig
             <div className="flex items-start gap-2 rounded-lg bg-green-50 border border-green-200 p-3 mt-3">
               <CheckCircle2 className="w-4 h-4 text-green-600 shrink-0 mt-0.5" />
               <p className="text-xs text-green-700">
-                {formatNaira(amountKobo)} submitted. It is not money yet — the provider has to confirm
-                it, and the split runs only then. Watch its status below.
+                {formatNaira(amountKobo)} credited and the split has run. Simulated money, no real
+                funds moved — the payouts to recipients below are real requests to the provider.
               </p>
             </div>
           )}
         </>
       )}
 
-      {/* What actually became of the salaries sent here. "Submitted" is not
-          "arrived", and without this the difference was invisible. */}
+      {/* What actually became of the salaries sent here. Without this, a pay-in
+          that never confirmed was invisible — which is how every one of them
+          silently failing went unnoticed. */}
       {recent.length > 0 && (
         <div className="border-t border-gray-100 mt-4 pt-4">
           <p className="text-[13px] font-medium text-gray-700 mb-2">Test salaries sent</p>

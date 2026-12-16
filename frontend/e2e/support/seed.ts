@@ -74,13 +74,12 @@ export async function seedFullAccount(api: APIRequestContext): Promise<SeededUse
     await post(api, `/rules/${created.id}/activate`, {}, token);
   }
 
-  // Pay a salary in through the admin route, then run the confirmation job so
-  // the split has actually happened by the time the pages are loaded.
+  // Pay a salary in through the admin route. A test salary is credited and
+  // split before the call returns, so the pages have real figures to show.
   const me = await (await api.get(`${API}/auth/me`, { headers: { Authorization: `Bearer ${token}` } })).json();
   const admin = await seedAdmin(api);
 
   await post(api, '/admin/pay-ins', { userId: me.id, amountKobo: 50_000_000 }, admin.accessToken);
-  await runPayInJob(api);
 
   return { email, password: PASSWORD, id: me.id, accessToken: token, refreshToken: session.refreshToken };
 }
@@ -129,11 +128,6 @@ export async function seedAdmin(api: APIRequestContext): Promise<SeededUser> {
     email, password: PASSWORD, id: me.id,
     accessToken: session.accessToken, refreshToken: session.refreshToken,
   };
-}
-
-/** Runs the job that confirms a test pay-in, instead of waiting for the cron. */
-export async function runPayInJob(api: APIRequestContext) {
-  await api.post(`${API_URL}/test/run-payin-job`);
 }
 
 /** Puts a session into the page the way the app stores it, skipping the login form. */

@@ -71,7 +71,7 @@ export function createContainer(overrides: ContainerOverrides = {}) {
   const executions = new ExecutionsService(prisma, ledger, transfers, audit, env);
   const salary = new SalaryService(prisma, ledger, executions, notifications, audit, paymentProvider);
   const webhooks = new WebhooksService(prisma, salary, transfers, paymentProvider);
-  const admin = new AdminService(prisma, ledger, audit, paymentProvider);
+  const admin = new AdminService(prisma, ledger, audit, salary);
 
   return {
     env, prisma, emailProvider, paymentProvider, verificationProvider,

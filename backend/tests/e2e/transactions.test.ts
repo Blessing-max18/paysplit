@@ -223,16 +223,37 @@ describe('what the admin can see about a test salary', () => {
       .send({ userId: user.id, amountKobo: 10_000_000 })
       .expect(201);
 
-    const before = await request(app).get(`${API}/admin/users/${user.id}`).set(auth(admin)).expect(200);
-    expect(before.body.payIn.recent).toHaveLength(1);
-    expect(before.body.payIn.recent[0].status).toBe('REQUESTED');
-    expect(before.body.payIn.recent[0].note).toMatch(/waiting for the provider/i);
+    const sent = await request(app).get(`${API}/admin/users/${user.id}`).set(auth(admin)).expect(200);
+    expect(sent.body.payIn.recent).toHaveLength(1);
+    expect(sent.body.payIn.recent[0].status).toBe('CONFIRMED');
+    expect(sent.body.payIn.recent[0].note).toMatch(/split has run/i);
+  });
 
-    const { JobsRunner } = await import('../../src/jobs');
-    await new JobsRunner(getHarness().container).confirmTestPayIns(0);
+  it('still explains a pay-in that never confirmed', async () => {
+    const user = await createOnboardedUser();
+    const admin = await createAdmin();
 
-    const after = await request(app).get(`${API}/admin/users/${user.id}`).set(auth(admin)).expect(200);
-    expect(after.body.payIn.recent[0].status).toBe('CONFIRMED');
-    expect(after.body.payIn.recent[0].note).toMatch(/split has run/i);
+    // Nothing creates these any more, but deployed databases hold pay-ins from
+    // when a test salary waited on the provider. The panel has to account for
+    // them rather than show a bare status word.
+    const { container } = getHarness();
+    await container.prisma.adminPayIn.create({
+      data: {
+        adminId: admin.id, userId: user.id, amountKobo: 10_000_000n,
+        idempotencyKey: `legacy-${Date.now()}`, status: 'REQUESTED',
+      },
+    });
+    await container.prisma.adminPayIn.create({
+      data: {
+        adminId: admin.id, userId: user.id, amountKobo: 10_000_000n,
+        idempotencyKey: `legacy-failed-${Date.now()}`, status: 'FAILED',
+        reason: 'The provider did not confirm the payment within an hour',
+      },
+    });
+
+    const res = await request(app).get(`${API}/admin/users/${user.id}`).set(auth(admin)).expect(200);
+    const notes = res.body.payIn.recent.map((p: { status: string; note: string }) => [p.status, p.note]);
+    expect(notes).toContainEqual(['REQUESTED', expect.stringMatching(/waiting for the provider/i)]);
+    expect(notes).toContainEqual(['FAILED', expect.stringMatching(/did not confirm/i)]);
   });
 });

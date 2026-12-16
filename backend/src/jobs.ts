@@ -41,6 +41,13 @@ export class JobsRunner {
     console.log('Background jobs started');
   }
 
+  /**
+   * Finishes test pay-ins that are still waiting on the provider.
+   *
+   * Nothing creates those any more — a test salary is credited the moment the
+   * admin sends it — but rows made before that change are still sitting at
+   * REQUESTED in deployed databases, and this is what clears them.
+   */
   async confirmTestPayIns(olderThanMs = 20_000) {
     const due = await this.c.prisma.adminPayIn.findMany({
       where: { status: 'REQUESTED', createdAt: { lt: new Date(Date.now() - olderThanMs) } },

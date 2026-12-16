@@ -231,18 +231,6 @@ export class HePaidProvider implements PaymentProvider {
     }
   }
 
-  async createTestPayIn(input: { reference: string; amountKobo: bigint; email: string }) {
-    await this.request('POST', '/transactions', {
-      reference: input.reference,
-      amount: Number(input.amountKobo),
-      currency: 'NGN',
-      customer: { email: input.email },
-      description: `Test salary pay-in ${input.reference}`,
-      channels: ['BankTransfer'],
-      metadata: { userRef: input.reference },
-    });
-  }
-
   async transfer(input: {
     reference: string;
     amountKobo: bigint;

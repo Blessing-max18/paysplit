@@ -63,10 +63,5 @@ export interface PaymentProvider {
   getTransfer(providerId: string): Promise<TransferResult>;
   findTransferByReference(reference: string): Promise<TransferResult | null>;
   isValidWebhook(headers: Record<string, string | string[] | undefined>): boolean;
-  createTestPayIn(input: {
-    reference: string;
-    amountKobo: bigint;
-    email: string;
-  }): Promise<void>;
   findPayInByReference(reference: string): Promise<VerifiedPayIn | null>;
 }

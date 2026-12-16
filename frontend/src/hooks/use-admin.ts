@@ -70,7 +70,7 @@ export function useAdminCreatePayIn() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['admin'] });
-      toast.success('Pay-in created successfully');
+      toast.success('Test salary credited');
     },
     onError: (error: any) => {
       toast.error(error.response?.data?.message || 'Failed to create pay-in');

@@ -1,6 +1,6 @@
 import { test, expect, Page } from '@playwright/test';
 import {
-  seedAdmin, seedFullAccount, seedVerifiedUser, signIn, runPayInJob, SeededUser,
+  seedAdmin, seedFullAccount, seedVerifiedUser, signIn, SeededUser,
 } from './support/seed';
 import { API_URL } from '../playwright.config';
 
@@ -212,7 +212,7 @@ test('the user detail page shows their wallets, rules and recipients', async ({ 
   await assertRendered(page, '/admin/users/[id]', problems);
 });
 
-test('an admin sends a test salary and the split runs', async ({ page, playwright }) => {
+test('an admin sends a test salary and the split runs', async ({ page }) => {
   const problems = watchForFailures(page);
   await signIn(page, admin);
   await page.goto(`/admin/users/${employee.id}`);
@@ -225,21 +225,17 @@ test('an admin sends a test salary and the split runs', async ({ page, playwrigh
   await page.getByLabel('Amount (₦)').fill('200000');
   await page.getByRole('button', { name: 'Send' }).click();
 
-  await expect(page.getByText(/₦200,000.00 submitted/)).toBeVisible();
-  // Submitted is not arrived: the panel must show the pay-in still awaiting
-  // the provider rather than implying the money has landed.
-  await expect(page.getByText('Awaiting provider')).toBeVisible();
-
-  // The provider confirms out of band; run that job instead of waiting on cron.
-  const api = await playwright.request.newContext();
-  await runPayInJob(api);
-  await api.dispose();
+  // A test salary is simulated, so it is money the moment it is sent. It used
+  // to open a real bank-transfer charge at the provider instead, which only
+  // settles when somebody actually pays it — so it sat at "Awaiting provider"
+  // for an hour and then failed, and the split never ran.
+  await expect(page.getByText(/₦200,000.00 credited/)).toBeVisible();
+  await expect(page.getByText('Awaiting provider')).toHaveCount(0);
+  await expect(page.getByText('CONFIRMED').first()).toBeVisible();
 
   await page.reload();
   await page.waitForLoadState('networkidle');
   await expect(page.getByRole('cell', { name: '₦200,000.00' })).toBeVisible();
-  // And once confirmed it says so, instead of leaving the admin guessing.
-  await expect(page.getByText('CONFIRMED').first()).toBeVisible();
   await assertRendered(page, 'send test salary', problems);
 });
 
