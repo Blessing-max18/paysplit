@@ -56,21 +56,21 @@ export const mockWallets: any[] = [
 export const mockBeneficiaries: Beneficiary[] = [
   {
     id: 'ben_001', name: 'Funke Adebayo', category: 'Family Support',
-    bankCode: '058', bankName: 'Zenith Bank PLC', accountNumber: '2098765432',
+    bankCode: '058', bankName: 'Zenith Bank PLC', accountNumberMasked: '******5432',
     accountName: 'Funke Adebayo', narration: 'Monthly family support',
-    createdAt: '2025-09-01T10:00:00Z', updatedAt: '2026-11-01T10:00:00Z',
+    createdAt: '2025-09-01T10:00:00Z',
   },
   {
     id: 'ben_002', name: 'Glory Adebayo', category: 'Family Support',
-    bankCode: '058', bankName: 'Zenith Bank PLC', accountNumber: '2098765433',
+    bankCode: '058', bankName: 'Zenith Bank PLC', accountNumberMasked: '******5433',
     accountName: 'Glory Adebayo', narration: '',
-    createdAt: '2025-10-01T10:00:00Z', updatedAt: '2026-11-01T10:00:00Z',
+    createdAt: '2025-10-01T10:00:00Z',
   },
   {
     id: 'ben_003', name: 'Mrs. Folashade Akinkuotu', category: 'Food & Drinks',
-    bankCode: '011', bankName: 'First Bank PLC', accountNumber: '3012345678',
+    bankCode: '011', bankName: 'First Bank PLC', accountNumberMasked: '******5678',
     accountName: 'Folashade Akinkuotu', narration: 'Food vendor payment',
-    createdAt: '2025-10-15T10:00:00Z', updatedAt: '2026-11-01T10:00:00Z',
+    createdAt: '2025-10-15T10:00:00Z',
   },
 ];
 

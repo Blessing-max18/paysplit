@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import type { User } from '@/types/api';
@@ -41,6 +42,34 @@ export const useAuthStore = create<AuthState>()(
     }
   )
 );
+
+/**
+ * True once the persisted state has been read back out of localStorage.
+ *
+ * A new tab starts from the store's defaults — signed out — and only becomes
+ * signed in when `persist` has rehydrated. Anything that redirects on
+ * `isAuthenticated` must wait for this, or it will bounce an already signed-in
+ * user to the login page in the gap.
+ */
+export function useAuthHydrated() {
+  // `persist` is not attached when the storage is unavailable, which is the case
+  // while rendering on the server — so never reach for it without checking.
+  const [hydrated, setHydrated] = useState(() => useAuthStore.persist?.hasHydrated() ?? false);
+
+  useEffect(() => {
+    const store = useAuthStore.persist;
+    if (!store) {
+      setHydrated(true);
+      return;
+    }
+    const unsubscribe = store.onFinishHydration(() => setHydrated(true));
+    // Hydration can finish before this effect runs; don't wait on an event that has been and gone.
+    if (store.hasHydrated()) setHydrated(true);
+    return unsubscribe;
+  }, []);
+
+  return hydrated;
+}
 
 // Keep tabs in step. Refresh tokens are single-use on the server, and reusing a
 // rotated one makes it revoke every session — so a tab must never keep running

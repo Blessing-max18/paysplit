@@ -7,9 +7,8 @@ import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { formatNaira, formatDate } from '@/lib/format';
-import { ArrowLeft, ArrowUpRight, Copy } from 'lucide-react';
+import { ArrowLeft, ArrowUpRight } from 'lucide-react';
 import Link from 'next/link';
-import { toast } from 'sonner';
 
 export default function BeneficiaryDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -21,15 +20,10 @@ export default function BeneficiaryDetailPage() {
   if (isLoading) return <div className="h-64 bg-gray-100 rounded-xl animate-pulse" />;
   if (!beneficiary) return <div className="text-center py-12 text-gray-500">Beneficiary not found</div>;
 
-  const last4 = beneficiary.accountNumberLast4 || beneficiary.accountNumber?.slice(-4);
+  const last4 = beneficiary.accountNumberMasked?.slice(-4);
   const transfers = (Array.isArray(transactions) ? transactions : (transactions as any)?.data || [])
     .filter((t: any) => t.beneficiary?.accountNumberLast4 === last4);
   const totalAllocated = transfers.reduce((s: number, t: any) => s + (t.amountKobo || 0), 0);
-
-  const copyAccountNumber = () => {
-    navigator.clipboard.writeText(beneficiary.accountNumber);
-    toast.success('Account number copied');
-  };
 
   return (
     <div className="space-y-6">
@@ -84,10 +78,9 @@ export default function BeneficiaryDetailPage() {
               <div>
                 <p className="text-xs text-gray-400 mb-1">Account Number:</p>
                 <div className="flex items-center justify-between">
-                  <p className="text-3xl font-bold text-gray-850 font-mono">{beneficiary.accountNumber}</p>
-                  <button onClick={copyAccountNumber} className="p-2 hover:bg-gray-100 rounded-lg cursor-pointer">
-                    <Copy className="w-4 h-4 text-gray-400" />
-                  </button>
+                  {/* Masked on purpose: the server never returns the full number,
+                      so there is nothing here worth offering a copy button for. */}
+                  <p className="text-3xl font-bold text-gray-850 font-mono">{beneficiary.accountNumberMasked}</p>
                 </div>
               </div>
               <div>

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
-import { useAuthStore } from '@/stores/auth-store';
+import { useAuthStore, useAuthHydrated } from '@/stores/auth-store';
 import { useCurrentUser } from '@/hooks/use-auth';
 
 function Loading() {
@@ -18,12 +18,15 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const [mounted, setMounted] = useState(false);
   const { isAuthenticated } = useAuthStore();
+  const hydrated = useAuthHydrated();
   const { data: user, isLoading } = useCurrentUser();
 
   useEffect(() => setMounted(true), []);
 
   useEffect(() => {
-    if (!mounted) return;
+    // Wait for the stored session to be read back, or a new tab gets redirected
+    // to the login page before it has had a chance to learn it is signed in.
+    if (!mounted || !hydrated) return;
 
     if (!isAuthenticated) {
       router.replace('/login');
@@ -36,10 +39,10 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
       router.replace(`/verify-email?email=${encodeURIComponent(user.email)}`);
       return;
     }
-  }, [mounted, isAuthenticated, user, pathname, router]);
+  }, [mounted, hydrated, isAuthenticated, user, pathname, router]);
 
   // Not ready, or redirecting away — keep showing the loader.
-  if (!mounted || !isAuthenticated || isLoading || !user) return <Loading />;
+  if (!mounted || !hydrated || !isAuthenticated || isLoading || !user) return <Loading />;
   if (!user.emailVerified) return <Loading />;
 
   return <>{children}</>;

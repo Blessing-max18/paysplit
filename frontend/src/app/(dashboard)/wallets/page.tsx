@@ -323,7 +323,7 @@ export default function WalletsPage() {
                     <td className="px-6 py-3.5"><input type="checkbox" className="w-4 h-4 rounded border-gray-300" /></td>
                     <td className="px-4 py-3.5 font-medium text-gray-850">{b.name}</td>
                     <td className="px-4 py-3.5 text-gray-600">{b.bankName}</td>
-                    <td className="px-4 py-3.5 text-gray-600 font-mono">****{b.accountNumber.slice(-4)}</td>
+                    <td className="px-4 py-3.5 text-gray-600 font-mono">{b.accountNumberMasked}</td>
                     <td className="px-4 py-3.5">
                       <span className="inline-flex px-2.5 py-0.5 rounded border border-gray-200 text-xs text-gray-600">{b.category}</span>
                     </td>

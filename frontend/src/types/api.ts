@@ -39,18 +39,19 @@ export interface Wallet {
   createdAt: string;
 }
 
+// Mirrors `present()` in backend/src/services/beneficiaries.service.ts. The full
+// account number is encrypted at rest and deliberately never leaves the server,
+// so only the masked form ("******1234") is available to the client.
 export interface Beneficiary {
   id: string;
   name: string;
   category: string;
   bankCode: string;
   bankName: string;
-  accountNumber: string;
+  accountNumberMasked: string;
   accountName: string;
-  accountNumberLast4?: string;
   narration?: string;
   createdAt: string;
-  updatedAt: string;
 }
 
 export interface Bank {
