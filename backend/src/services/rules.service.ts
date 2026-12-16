@@ -157,6 +157,29 @@ function summary(rule: SplitRule) {
   };
 }
 
+/**
+ * A rule as it appears attached to its destination (a wallet, a beneficiary, or
+ * the admin view of a user), where the destination is already known.
+ *
+ * Use this anywhere a rule is embedded. Returning the database row directly
+ * exposes percentBps, while every other endpoint returns percentage — and a
+ * client reading `percentage` off the raw row silently renders 0%.
+ */
+export function presentRuleSummary(rule: SplitRule | null | undefined) {
+  if (!rule) return null;
+  return {
+    id: rule.id,
+    name: rule.name,
+    method: rule.method,
+    amountKobo: rule.amountKobo,
+    percentage: rule.percentBps != null ? rule.percentBps / 100 : null,
+    priority: rule.priority,
+    status: rule.status,
+    createdAt: rule.createdAt,
+    updatedAt: rule.updatedAt,
+  };
+}
+
 function present(rule: RuleWithDestination) {
   return {
     id: rule.id, name: rule.name,

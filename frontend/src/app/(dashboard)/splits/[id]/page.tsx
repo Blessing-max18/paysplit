@@ -22,12 +22,12 @@ export default function SplitDetailPage() {
           <ArrowLeft className="w-5 h-5 text-gray-600" />
         </button>
         <h1 className="text-2xl font-semibold text-gray-850">Split Execution</h1>
-        <Badge status={split.status === 'COMPLETED' ? 'success' : split.status.toLowerCase()}>{split.status}</Badge>
+        <Badge status={split.status === 'SUCCESSFUL' ? 'success' : split.status.toLowerCase()}>{split.status}</Badge>
       </div>
 
       <div className="grid grid-cols-3 gap-4">
-        <Card><p className="text-xs text-gray-500">Salary Amount</p><p className="text-xl font-bold">{formatNaira(split.salaryAmountKobo)}</p></Card>
-        <Card><p className="text-xs text-gray-500">Total Allocated</p><p className="text-xl font-bold">{formatNaira(split.totalAllocatedKobo)}</p></Card>
+        <Card><p className="text-xs text-gray-500">Salary Amount</p><p className="text-xl font-bold">{formatNaira(split.baseKobo)}</p></Card>
+        <Card><p className="text-xs text-gray-500">Total Allocated</p><p className="text-xl font-bold">{formatNaira(split.allocatedKobo)}</p></Card>
         <Card><p className="text-xs text-gray-500">Remaining</p><p className="text-xl font-bold">{formatNaira(split.remainingKobo)}</p></Card>
       </div>
 
@@ -44,13 +44,17 @@ export default function SplitDetailPage() {
             </tr>
           </thead>
           <tbody>
-            {split.items?.map((item, i) => (
-              <tr key={i} className="border-t border-gray-50">
+            {split.allocations?.map((item) => (
+              <tr key={item.id} className="border-t border-gray-50">
                 <td className="px-6 py-3 font-medium text-gray-850">{item.ruleName}</td>
                 <td className="px-6 py-3 text-gray-600">{item.destinationName}</td>
                 <td className="px-6 py-3 text-right">{formatNaira(item.requestedKobo)}</td>
-                <td className="px-6 py-3 text-right font-medium">{formatNaira(item.actualKobo)}</td>
-                <td className="px-6 py-3"><Badge status={item.status}>{item.status}</Badge></td>
+                <td className="px-6 py-3 text-right font-medium">{formatNaira(item.amountKobo)}</td>
+                <td className="px-6 py-3">
+                  <Badge status={item.status === 'SUCCESS' ? 'success' : item.status.toLowerCase()}>
+                    {item.status.replace(/_/g, ' ')}
+                  </Badge>
+                </td>
               </tr>
             ))}
           </tbody>

@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api-client';
-import type { SplitExecution } from '@/types/api';
+import type { SplitExecution, SplitExecutionDetail, SplitPreview } from '@/types/api';
 import { toast } from 'sonner';
 import { v4 as uuidv4 } from 'uuid';
 
@@ -18,7 +18,8 @@ export function useSplit(id: string) {
   return useQuery({
     queryKey: ['splits', id],
     queryFn: async () => {
-      const res = await api.get<SplitExecution>(`/splits/${id}`);
+      // The detail endpoint carries the per-rule allocations; the list does not.
+      const res = await api.get<SplitExecutionDetail>(`/splits/${id}`);
       return res.data;
     },
     enabled: !!id,
@@ -29,7 +30,7 @@ export function useSplitPreview() {
   return useQuery({
     queryKey: ['splits', 'preview'],
     queryFn: async () => {
-      const res = await api.get('/splits/preview');
+      const res = await api.get<SplitPreview>('/splits/preview');
       return res.data;
     },
   });

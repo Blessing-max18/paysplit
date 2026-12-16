@@ -1,3 +1,4 @@
+import { presentRuleSummary } from './rules.service';
 import { Beneficiary, PrismaClient } from '@prisma/client';
 import { Env } from '../config/env';
 import { AuditService } from './audit.service';
@@ -55,7 +56,7 @@ export class BeneficiariesService {
       orderBy: { createdAt: 'asc' },
       include: { rule: true },
     });
-    return rows.map((b) => ({ ...this.present(b), rule: b.rule }));
+    return rows.map((b) => ({ ...this.present(b), rule: presentRuleSummary(b.rule) }));
   }
 
   async detail(userId: string, id: string) {
@@ -66,7 +67,7 @@ export class BeneficiariesService {
     ]);
     return {
       ...this.present(b),
-      rule,
+      rule: presentRuleSummary(rule),
       recentTransfers: transfers.map((t) => ({
         id: t.id, reference: t.reference, amountKobo: t.amountKobo,
         status: t.status, reason: t.reason, createdAt: t.createdAt, completedAt: t.completedAt,

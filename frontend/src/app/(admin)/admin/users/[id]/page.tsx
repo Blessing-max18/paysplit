@@ -49,7 +49,7 @@ export default function AdminUserDetailPage() {
     })),
     ...(data?.executions || []).map((e: any) => ({
       ref: e.id.slice(0, 12), dest: 'Split execution', category: 'Split',
-      date: formatDate(e.createdAt), status: e.status, amount: `-${formatNaira(Number(e.totalAllocatedKobo || 0))}`, isCredit: false,
+      date: formatDate(e.createdAt), status: e.status, amount: `-${formatNaira(Number(e.allocatedKobo || 0))}`, isCredit: false,
     })),
   ];
 

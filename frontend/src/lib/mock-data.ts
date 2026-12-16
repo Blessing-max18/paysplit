@@ -29,6 +29,9 @@ export const mockAuthResponse: AuthResponse = {
 
 export const mockSalaryAccount: SalaryAccount = {
   id: 'acc_001',
+  userId: 'user_001',
+  provider: 'hepaid',
+  providerRef: 'va-user_001',
   accountNumber: '1029384756',
   accountName: 'Test User PaySplit',
   bankName: 'Providus Bank / PaySplit',
@@ -56,21 +59,24 @@ export const mockWallets: any[] = [
 
 export const mockBeneficiaries: Beneficiary[] = [
   {
-    id: 'ben_001', name: 'Funke Adebayo', category: 'Family Support',
+    id: 'ben_001', name: 'Funke Adebayo', category: 'FAMILY',
     bankCode: '058', bankName: 'Zenith Bank PLC', accountNumberMasked: '******5432',
     accountName: 'Funke Adebayo', narration: 'Monthly family support',
+    rule: null,
     createdAt: '2025-09-01T10:00:00Z',
   },
   {
-    id: 'ben_002', name: 'Glory Adebayo', category: 'Family Support',
+    id: 'ben_002', name: 'Glory Adebayo', category: 'FAMILY',
     bankCode: '058', bankName: 'Zenith Bank PLC', accountNumberMasked: '******5433',
     accountName: 'Glory Adebayo', narration: '',
+    rule: null,
     createdAt: '2025-10-01T10:00:00Z',
   },
   {
-    id: 'ben_003', name: 'Mrs. Folashade Akinkuotu', category: 'Food & Drinks',
+    id: 'ben_003', name: 'Mrs. Folashade Akinkuotu', category: 'OTHER',
     bankCode: '011', bankName: 'First Bank PLC', accountNumberMasked: '******5678',
     accountName: 'Folashade Akinkuotu', narration: 'Food vendor payment',
+    rule: null,
     createdAt: '2025-10-15T10:00:00Z',
   },
 ];

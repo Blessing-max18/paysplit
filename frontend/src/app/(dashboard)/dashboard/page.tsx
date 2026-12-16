@@ -234,8 +234,8 @@ export default function DashboardPage() {
               <div className="relative h-[240px]">
                 <div className="ml-10 h-full flex items-end gap-2 pb-6 relative">
                   {recentExecutions.slice(0, 9).map((exec) => {
-                    const maxAlloc = Math.max(...recentExecutions.map(e => e.totalAllocatedKobo || 0), 1);
-                    const pct = ((exec.totalAllocatedKobo || 0) / maxAlloc) * 90;
+                    const maxAlloc = Math.max(...recentExecutions.map(e => e.allocatedKobo || 0), 1);
+                    const pct = ((exec.allocatedKobo || 0) / maxAlloc) * 90;
                     return (
                       <div key={exec.id} className="flex-1 flex flex-col items-center justify-end h-full">
                         <div className="w-full bg-primary-500 rounded-t-sm max-w-[32px]" style={{ height: `${pct}%` }} />
@@ -383,10 +383,10 @@ export default function DashboardPage() {
                       </td>
                       <td className="px-4 py-3 text-xs text-gray-500">{formatDate(exec.createdAt)}</td>
                       <td className="px-4 py-3">
-                        <Badge status={exec.status === 'COMPLETED' ? 'success' : exec.status.toLowerCase()}>{exec.status}</Badge>
+                        <Badge status={exec.status === 'SUCCESSFUL' ? 'success' : exec.status.toLowerCase()}>{exec.status}</Badge>
                       </td>
                       <td className="px-4 py-3 text-right font-medium font-mono text-red-500">
-                        -{formatNaira(exec.totalAllocatedKobo)}
+                        -{formatNaira(exec.allocatedKobo)}
                       </td>
                       <td className="px-4 py-3">
                         <Link href={`/splits/${exec.id}`}>

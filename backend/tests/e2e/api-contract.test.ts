@@ -84,6 +84,35 @@ describe('API contract', () => {
       expect(JSON.stringify(beneficiary)).not.toContain('0123456789');
     });
 
+    it('presents an embedded rule the same way the rules endpoint does', async () => {
+      const user = await createOnboardedUser();
+      const wallet = (
+        await request(app)
+          .post(`${API}/wallets`)
+          .set(auth(user))
+          .send({ name: 'Savings', category: 'SAVINGS' })
+          .expect(201)
+      ).body;
+
+      await request(app)
+        .post(`${API}/rules`)
+        .set(auth(user))
+        .send({
+          name: 'quarter', destinationType: 'WALLET', destinationId: wallet.id,
+          method: 'PERCENT', percentage: 25, priority: 1,
+        })
+        .expect(201);
+
+      // A rule attached to a wallet must carry percentage, not the database's
+      // percentBps — a client reading `percentage` off the raw row shows 0%.
+      const [withRule] = (await request(app).get(`${API}/wallets`).set(auth(user)).expect(200)).body;
+      expect(withRule.rule.percentage).toBe(25);
+      expect(withRule.rule).not.toHaveProperty('percentBps');
+
+      const [fromRules] = (await request(app).get(`${API}/rules`).set(auth(user)).expect(200)).body;
+      expect(fromRules.percentage).toBe(25);
+    });
+
     it('returns the wallet fields the client renders', async () => {
       const user = await createOnboardedUser();
       await request(app)

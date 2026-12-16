@@ -1,3 +1,4 @@
+import { presentRuleSummary } from './rules.service';
 import { Prisma, PrismaClient } from '@prisma/client';
 import { AuditService } from './audit.service';
 import { maskTail } from '../lib/crypto';
@@ -77,7 +78,7 @@ export class AdminService {
       user.wallets.map(async (w) => ({
         id: w.id, name: w.name, category: w.category, targetKobo: w.targetKobo,
         balanceKobo: await this.ledger.balance(this.prisma, await this.ledger.wallet(this.prisma, user.id, w.id)),
-        rule: w.rule,
+        rule: presentRuleSummary(w.rule),
       })),
     );
 
@@ -95,9 +96,9 @@ export class AdminService {
       wallets,
       beneficiaries: user.beneficiaries.map((b) => ({
         id: b.id, name: b.name, category: b.category, bankName: b.bankName,
-        accountName: b.accountName, accountNumberMasked: `******${b.accountNumberLast4}`, rule: b.rule,
+        accountName: b.accountName, accountNumberMasked: `******${b.accountNumberLast4}`, rule: presentRuleSummary(b.rule),
       })),
-      rules: user.rules, salaryPayments: user.salaryPayments, executions: user.executions,
+      rules: user.rules.map(presentRuleSummary), salaryPayments: user.salaryPayments, executions: user.executions,
     };
   }
 

@@ -1,3 +1,4 @@
+import { presentRuleSummary } from './rules.service';
 import { PrismaClient, Wallet } from '@prisma/client';
 import { AuthUser } from '../types/auth';
 import { AuditService } from './audit.service';
@@ -35,7 +36,7 @@ export class WalletsService {
     return Promise.all(
       wallets.map(async (w) => ({
         ...this.present(w, await this.balanceOf(userId, w.id)),
-        rule: w.rule,
+        rule: presentRuleSummary(w.rule),
       })),
     );
   }
@@ -64,7 +65,7 @@ export class WalletsService {
       ...this.present(wallet, balance),
       totalAllocatedKobo: allocated._sum.amountKobo ?? 0n,
       totalMovedToSalaryKobo: movedBack._sum.amountKobo ?? 0n,
-      rule: (wallet as any).rule,
+      rule: presentRuleSummary((wallet as any).rule),
       recentActivity: entries.map((e) => ({
         id: e.transaction.id,
         reference: e.transaction.reference,
