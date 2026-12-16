@@ -9,6 +9,7 @@ import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import type { Wallet } from '@/types/api';
 
 const schema = z.object({
   name: z.string().min(1, 'Wallet name is required'),
@@ -16,11 +17,15 @@ const schema = z.object({
   targetKobo: z.number().optional(),
 });
 
-const categories = [
+// Typed against the generated contract, so the list cannot drift from the enum.
+const categories: { value: Wallet['category']; label: string }[] = [
   { value: 'SAVINGS', label: 'Savings' },
   { value: 'EMERGENCY', label: 'Emergency' },
-  { value: 'INVESTMENT', label: 'Investment' },
+  { value: 'RENT', label: 'Rent' },
   { value: 'BILLS', label: 'Bills' },
+  { value: 'EDUCATION', label: 'Education' },
+  { value: 'TRAVEL', label: 'Travel' },
+  { value: 'INVESTMENT', label: 'Investment' },
   { value: 'OTHER', label: 'Other' },
 ];
 

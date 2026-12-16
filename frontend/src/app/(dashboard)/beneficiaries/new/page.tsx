@@ -9,6 +9,7 @@ import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import type { Beneficiary } from '@/types/api';
 
 const schema = z.object({
   name: z.string().min(1, 'Name is required'),
@@ -18,12 +19,15 @@ const schema = z.object({
   narration: z.string().optional(),
 });
 
-const categories = [
+// Typed against the generated contract, so an option the API would reject is
+// a compile error rather than a 400 the person only sees after filling the form.
+const categories: { value: Beneficiary['category']; label: string }[] = [
   { value: 'FAMILY', label: 'Family Support' },
-  { value: 'SAVINGS', label: 'Savings' },
+  { value: 'PERSONAL', label: 'Personal' },
+  { value: 'RENT', label: 'Rent' },
+  { value: 'UTILITIES', label: 'Utilities' },
+  { value: 'EDUCATION', label: 'Education' },
   { value: 'BILLS', label: 'Bills' },
-  { value: 'INVESTMENT', label: 'Investment' },
-  { value: 'CHARITY', label: 'Charity' },
   { value: 'OTHER', label: 'Other' },
 ];
 

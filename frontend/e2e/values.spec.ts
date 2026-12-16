@@ -168,3 +168,21 @@ test('searching the transactions narrows them', async ({ page }) => {
   await page.getByPlaceholder('Reference or recipient').fill('nothing-matches-this');
   await expect(page.getByText(/Nothing matches/)).toBeVisible();
 });
+
+test('every category the recipient form offers is one the API accepts', async ({ page }) => {
+  await signIn(page, user);
+  await page.goto('/beneficiaries/new');
+  await page.waitForLoadState('networkidle');
+
+  // Three of these used to be invented by the form — SAVINGS, INVESTMENT and
+  // CHARITY are not BeneficiaryCategory values, so choosing one failed with a
+  // 400 only after the whole form was filled in.
+  const options = await page
+    .getByLabel('Select Category')
+    .locator('option')
+    .evaluateAll((nodes) => nodes.map((n) => (n as HTMLOptionElement).value).filter(Boolean));
+  expect(options.length).toBeGreaterThan(0);
+
+  const accepted = ['FAMILY', 'PERSONAL', 'RENT', 'UTILITIES', 'EDUCATION', 'BILLS', 'OTHER'];
+  expect(options.sort()).toEqual(accepted.sort());
+});
