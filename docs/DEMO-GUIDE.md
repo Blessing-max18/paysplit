@@ -38,10 +38,19 @@ seconds to start. Open https://paysplit-njuw.onrender.com/health, wait for the
 JSON, then open the app. Recording the cold start costs you 50 of your 300
 seconds.
 
-**Use two browser windows — one normal, one private.** The user app and admin app
-share one login slot on the same domain, so signing in as admin in the same
-window signs you out as the user. User in the normal window, admin in the private
-one, and never swap.
+**Keep the admin in a private window — a second ordinary window will not do.**
+The user app and the admin portal are the same site and share one stored
+session, and the app deliberately keeps windows in step, so signing in as the
+administrator anywhere in your normal browser signs you out as the user. Any of
+these keeps them apart:
+
+- a **private / incognito window** (simplest)
+- a **different browser** — Chrome for the user, Firefox for the admin
+- a **separate browser profile**
+
+Opening a second ordinary window of the same browser does **not** work: both
+windows share the same storage, and the second sign-in is pushed into the first
+immediately. Decide which is which before you record, and never swap them.
 
 **Build the account first, off camera** (section 3). Then record (section 4).
 
@@ -158,7 +167,7 @@ transaction. Then one closing line about what the app does.
 | KYC rejected | Ask the owner to confirm `SANDBOX_MODE=true`; don't use `00000000000`, which is the deliberate "not found" case |
 | "We could not verify this account" | Ask the owner for a bank/account pair the sandbox accepts, or use wallet-only rules |
 | `/admin/signup` says an administrator exists | Use the owner's login, or have them grant you admin |
-| Signed out mid-demo | User and admin were in the same browser window |
+| Signed out mid-demo | User and admin were in the same browser. Put the admin in a private window or another browser |
 | The split didn't run | Rules are Draft, not Active; or KYC isn't approved |
 
 ---
