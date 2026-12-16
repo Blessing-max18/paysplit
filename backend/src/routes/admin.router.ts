@@ -10,6 +10,8 @@ const createPayInSchema = z.object({
   amountKobo: z.number().int().min(100),
 });
 
+const grantAdminSchema = z.object({ email: z.string().email() });
+
 export function adminRouter(c: Container): Router {
   const r = Router();
 
@@ -18,6 +20,24 @@ export function adminRouter(c: Container): Router {
   r.get('/stats', async (_req, res, next) => {
     try {
       res.json(await c.admin.stats());
+    } catch (e) { next(e); }
+  });
+
+  r.get('/admins', async (_req, res, next) => {
+    try {
+      res.json(await c.admin.admins());
+    } catch (e) { next(e); }
+  });
+
+  r.post('/admins', validateBody(grantAdminSchema), async (req, res, next) => {
+    try {
+      res.status(201).json(await c.admin.grantAdmin(req.user!.id, req.body.email, req.ip));
+    } catch (e) { next(e); }
+  });
+
+  r.delete('/admins/:id', async (req, res, next) => {
+    try {
+      res.json(await c.admin.revokeAdmin(req.user!.id, req.params.id, req.ip));
     } catch (e) { next(e); }
   });
 

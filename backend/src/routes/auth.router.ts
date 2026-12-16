@@ -12,6 +12,15 @@ const signupSchema = z.object({
   lastName: z.string().min(1).max(100),
 });
 
+const adminSignupSchema = z.object({
+  email: z.string().email(),
+  password: z.string().min(8),
+  confirmPassword: z.string(),
+  firstName: z.string().min(1).max(100),
+  lastName: z.string().min(1).max(100),
+  setupKey: z.string().min(1),
+});
+
 const loginSchema = z.object({
   email: z.string().email(),
   password: z.string().min(1),
@@ -50,6 +59,12 @@ export function authRouter(c: Container): Router {
   r.post('/signup', validateBody(signupSchema), async (req, res, next) => {
     try {
       res.status(201).json(await c.auth.signup(req.body, req.ip));
+    } catch (e) { next(e); }
+  });
+
+  r.post('/admin-signup', validateBody(adminSignupSchema), async (req, res, next) => {
+    try {
+      res.status(201).json(await c.auth.adminSignup(req.body, req.ip));
     } catch (e) { next(e); }
   });
 

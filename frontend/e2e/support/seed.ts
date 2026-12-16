@@ -85,6 +85,27 @@ export async function seedFullAccount(api: APIRequestContext): Promise<SeededUse
   return { email, password: PASSWORD, id: me.id, accessToken: token, refreshToken: session.refreshToken };
 }
 
+/** A signed-up, email-verified user and nothing more. */
+export async function seedVerifiedUser(api: APIRequestContext, prefix = 'plain'): Promise<SeededUser> {
+  const email = `pw.${prefix}.${Date.now()}.${Math.floor(Math.random() * 1e6)}@example.test`;
+  await post(api, '/auth/signup', {
+    firstName: 'Plain', lastName: 'User', email,
+    password: PASSWORD, confirmPassword: PASSWORD,
+  });
+  const { code } = await (
+    await api.get(`${API_URL}/test/verification-code?email=${encodeURIComponent(email)}`)
+  ).json();
+  const session = await post(api, '/auth/verify-email', { code });
+  const me = await (
+    await api.get(`${API}/auth/me`, { headers: { Authorization: `Bearer ${session.accessToken}` } })
+  ).json();
+
+  return {
+    email, password: PASSWORD, id: me.id,
+    accessToken: session.accessToken, refreshToken: session.refreshToken,
+  };
+}
+
 /** A verified user with the ADMIN role, for the admin section. */
 export async function seedAdmin(api: APIRequestContext): Promise<SeededUser> {
   const email = `pw.admin.${Date.now()}.${Math.floor(Math.random() * 1e6)}@example.test`;

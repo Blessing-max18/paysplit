@@ -5,8 +5,9 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useAuthStore, useAuthHydrated } from '@/stores/auth-store';
 import { useCurrentUser } from '@/hooks/use-auth';
 
-// The admin login page lives inside this group, so it cannot sit behind the guard.
-const PUBLIC_ADMIN_PATHS = ['/admin/login'];
+// These live inside this group but must be reachable before there is a session
+// — the signup page exists precisely because no administrator exists yet.
+const PUBLIC_ADMIN_PATHS = ['/admin/login', '/admin/signup'];
 
 function Loading() {
   return (

@@ -6,7 +6,8 @@ import { AuditService } from './audit.service';
 import { hashToken, randomToken } from '../lib/crypto';
 import { EmailProvider } from '../providers/email.provider';
 import { NotificationsService } from './notifications.service';
-import { BadRequestError, UnauthorizedError } from '../lib/errors';
+import { BadRequestError, ConflictError, ForbiddenError, UnauthorizedError } from '../lib/errors';
+import { timingSafeEqual } from 'crypto';
 
 const HOUR = 60 * 60 * 1000;
 const TOKEN_TTL: Record<TokenType, number> = {
@@ -14,6 +15,13 @@ const TOKEN_TTL: Record<TokenType, number> = {
   PASSWORD_RESET: 1 * HOUR,
   REFRESH: 30 * 24 * HOUR,
 };
+
+/** Constant-time comparison that does not leak the expected length. */
+function equalSecrets(given: string, expected: string) {
+  const a = Buffer.from(hashToken(given));
+  const b = Buffer.from(hashToken(expected));
+  return a.length === b.length && timingSafeEqual(a, b);
+}
 
 const ARGON2_OPTS = {
   memoryCost: 16384,
@@ -47,6 +55,73 @@ export class AuthService {
     await this.audit.log({ action: 'auth.signup', actorId: user.id, entityType: 'User', entityId: user.id, ip });
     await this.sendVerificationEmail(user);
     return genericReply;
+  }
+
+  /**
+   * Creates the first administrator.
+   *
+   * Two things must both hold: the caller knows ADMIN_SETUP_KEY, and no admin
+   * exists yet. The key alone would let anyone who ever saw it mint admins
+   * forever; the count alone would let a stranger claim a fresh deployment.
+   * Once an admin exists, further ones are granted from inside the admin area.
+   *
+   * The account is created already verified: there is no inbox to click
+   * through on a deployment whose mail provider may not be configured, and the
+   * setup key is the thing being trusted here, not the address.
+   */
+  async adminSignup(
+    dto: {
+      email: string;
+      password: string;
+      confirmPassword: string;
+      firstName: string;
+      lastName: string;
+      setupKey: string;
+    },
+    ip?: string,
+  ) {
+    const expected = this.config.ADMIN_SETUP_KEY;
+    if (!expected) {
+      throw new ForbiddenError(
+        'Administrator signup is disabled. Set ADMIN_SETUP_KEY on the server to enable it.',
+      );
+    }
+    if (!equalSecrets(dto.setupKey, expected)) {
+      throw new UnauthorizedError('That setup key is not correct.');
+    }
+
+    const admins = await this.prisma.user.count({ where: { role: 'ADMIN' } });
+    if (admins > 0) {
+      throw new ConflictError(
+        'An administrator account already exists. Ask them to grant you access from Settings.',
+      );
+    }
+
+    if (dto.password !== dto.confirmPassword) throw new BadRequestError('Passwords do not match');
+    const email = dto.email.trim().toLowerCase();
+
+    const existing = await this.prisma.user.findUnique({ where: { email } });
+    if (existing) {
+      throw new ConflictError(
+        'That email is already registered. Sign in as that user and have an administrator grant access instead.',
+      );
+    }
+
+    const user = await this.prisma.user.create({
+      data: {
+        email,
+        firstName: dto.firstName.trim(),
+        lastName: dto.lastName.trim(),
+        passwordHash: await argon2.hash(dto.password, ARGON2_OPTS),
+        role: 'ADMIN',
+        emailVerifiedAt: new Date(),
+      },
+    });
+    await this.audit.log({
+      action: 'auth.admin_signup', actorId: user.id, entityType: 'User', entityId: user.id, ip,
+    });
+
+    return { message: 'Administrator account created. You can sign in now.' };
   }
 
   async verifyEmail(token: string) {

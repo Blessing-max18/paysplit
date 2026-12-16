@@ -70,6 +70,15 @@ app.post('/test/make-admin', async (req, res) => {
   res.json({ ok: true });
 });
 
+/**
+ * Test-only: demotes every admin, so the one-time administrator signup can be
+ * exercised in a database that already has one.
+ */
+app.post('/test/clear-admins', async (_req, res) => {
+  await container.prisma.user.updateMany({ where: { role: 'ADMIN' }, data: { role: 'USER' } });
+  res.json({ ok: true });
+});
+
 /** Test-only: runs the job that confirms a test pay-in, instead of waiting for cron. */
 app.post('/test/run-payin-job', async (_req, res) => {
   const { JobsRunner } = await import('../../src/jobs');

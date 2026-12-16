@@ -32,6 +32,13 @@ const envSchema = z.object({
   EMAIL_FROM: z.string().default('onboarding@resend.dev'),
   EMAIL_FROM_NAME: z.string().min(1).default('PaySplit'),
 
+  /**
+   * Enables the one-off administrator signup at /auth/admin-signup. Left empty
+   * the endpoint is disabled outright, so an unset deployment cannot have an
+   * admin account claimed by whoever finds the page.
+   */
+  ADMIN_SETUP_KEY: z.string().default(''),
+
   KYC_MIN_FACE_MATCH: z.coerce.number().default(90),
   KYC_MIN_LIVENESS: z.coerce.number().default(80),
 

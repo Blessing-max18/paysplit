@@ -88,27 +88,24 @@ async function waitForRotatedToken(
 }
 
 /**
- * Endpoints that take no session of their own. A 401 from one of these means
- * the credentials supplied in the request are wrong — not that the stored
- * session expired — so refreshing and signing the user out would be wrong:
- * it would throw away a valid session and navigate away from the form that is
- * trying to report the error.
+ * The only /auth endpoints that carry a session of their own.
+ *
+ * Everything else under /auth authenticates with what is in the request body —
+ * a password, a code, a reset or refresh token — so a 401 from one of them
+ * means *those credentials* are wrong, not that the stored session expired.
+ * Running the refresh-and-sign-out path there would throw away a valid session
+ * and navigate away from the form trying to report the error.
+ *
+ * Listed this way round on purpose: a new public endpoint is then covered
+ * automatically, where a list of public paths would silently miss it.
  */
-const UNAUTHENTICATED_PATHS = [
-  '/auth/signup',
-  '/auth/login',
-  '/auth/refresh',
-  '/auth/logout',
-  '/auth/verify-email',
-  '/auth/resend-verification',
-  '/auth/forgot-password',
-  '/auth/reset-password',
-];
+const SESSION_AUTH_PATHS = ['/auth/me', '/auth/change-password'];
 
 function needsNoSession(url?: string) {
   if (!url) return false;
   const path = url.split('?')[0].replace(API_BASE, '');
-  return UNAUTHENTICATED_PATHS.some((p) => path === p || path.endsWith(p));
+  if (!path.startsWith('/auth/')) return false;
+  return !SESSION_AUTH_PATHS.some((p) => path === p || path.endsWith(p));
 }
 
 let isRefreshing = false;

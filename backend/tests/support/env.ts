@@ -20,6 +20,10 @@ export function applyTestEnv() {
   // 32 bytes as hex, as the schema requires.
   process.env.ENCRYPTION_KEY = 'a'.repeat(64);
 
+  // Lets the admin signup page work in local testing. Not a secret: this
+  // environment reaches nothing real.
+  process.env.ADMIN_SETUP_KEY = 'local-setup-key';
+
   process.env.HEPAID_SECRET_KEY = 'hp_test_not_a_real_key';
   process.env.HEPAID_WEBHOOK_SECRET = 'whsec_test_not_a_real_secret';
 

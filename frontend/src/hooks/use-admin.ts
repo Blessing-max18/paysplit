@@ -88,3 +88,53 @@ export function useAdminPayIns(cursor?: string) {
     },
   });
 }
+
+export type AdminAccount = {
+  id: string;
+  email: string;
+  name: string;
+  createdAt: string;
+};
+
+export function useAdmins() {
+  return useQuery({
+    queryKey: ['admin', 'admins'],
+    queryFn: async () => {
+      const res = await api.get<AdminAccount[]>('/admin/admins');
+      return res.data;
+    },
+  });
+}
+
+export function useGrantAdmin() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (email: string) => {
+      const res = await api.post('/admin/admins', { email });
+      return res.data as AdminAccount;
+    },
+    onSuccess: (admin) => {
+      queryClient.invalidateQueries({ queryKey: ['admin'] });
+      toast.success(`${admin.name} can now sign in as an administrator`);
+    },
+    onError: (error: any) => {
+      toast.error(error.response?.data?.message || 'Could not grant administrator access');
+    },
+  });
+}
+
+export function useRevokeAdmin() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: string) => {
+      await api.delete(`/admin/admins/${id}`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['admin'] });
+      toast.success('Administrator access removed');
+    },
+    onError: (error: any) => {
+      toast.error(error.response?.data?.message || 'Could not remove administrator access');
+    },
+  });
+}

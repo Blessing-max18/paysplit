@@ -68,6 +68,12 @@ export default function AdminLoginPage() {
           <div className="text-center mb-8">
             <h1 className="text-2xl font-bold text-gray-850">Welcome back!</h1>
             <p className="text-sm text-gray-500 mt-1.5">Please enter your details, to log in to your account</p>
+            <p className="text-sm text-gray-500 mt-3">
+              No administrator yet?{' '}
+              <Link href="/admin/signup" className="text-primary-500 hover:text-primary-600 font-medium">
+                Set one up
+              </Link>
+            </p>
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-5">

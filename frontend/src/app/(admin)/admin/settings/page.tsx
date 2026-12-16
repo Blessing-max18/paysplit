@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { AdminLayout } from '@/components/admin/admin-layout';
+import { Administrators } from '@/components/admin/administrators';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { useAuthStore } from '@/stores/auth-store';
@@ -149,6 +150,8 @@ export default function AdminSettingsPage() {
                   </button>
                 </div>
               </div>
+
+              <Administrators />
             </div>
           </div>
         </Card>

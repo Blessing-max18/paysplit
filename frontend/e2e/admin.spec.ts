@@ -1,5 +1,12 @@
 import { test, expect, Page } from '@playwright/test';
-import { seedAdmin, seedFullAccount, signIn, runPayInJob, SeededUser } from './support/seed';
+import {
+  seedAdmin, seedFullAccount, seedVerifiedUser, signIn, runPayInJob, SeededUser,
+} from './support/seed';
+import { API_URL } from '../playwright.config';
+
+// Matches backend/tests/support/env.ts.
+const SETUP_KEY = 'local-setup-key';
+const SETUP_PASSWORD = 'TestPassword123!';
 
 /**
  * The admin side, driven through the browser: the real login form, the guard
@@ -39,12 +46,87 @@ async function assertRendered(page: Page, path: string, problems: string[]) {
   expect(problems, `${path} reported errors`).toEqual([]);
 }
 
+async function fillSignup(page: Page, email: string, setupKey = SETUP_KEY) {
+  await page.getByLabel('First name').fill('Owner');
+  await page.getByLabel('Last name').fill('Admin');
+  await page.getByLabel('Email').fill(email);
+  await page.getByLabel('Password', { exact: true }).fill(SETUP_PASSWORD);
+  await page.getByLabel('Confirm password').fill(SETUP_PASSWORD);
+  await page.getByLabel('Setup key').fill(setupKey);
+  await page.getByRole('button', { name: 'Create administrator' }).click();
+}
+
 async function submitAdminLogin(page: Page, email: string, password: string) {
   await page.goto('/admin/login');
   await page.getByLabel('Email').fill(email);
   await page.locator('input[type="password"]').fill(password);
   await page.getByRole('button', { name: 'Confirm' }).click();
 }
+
+test('the one-time signup refuses once an administrator exists', async ({ page }) => {
+  // beforeAll already created one, so the page must turn this away.
+  await page.goto('/admin/signup');
+  await fillSignup(page, `pw.ui.admin.${Date.now()}@example.test`);
+
+  await expect(page.getByText(/already exists/i)).toBeVisible();
+  await expect(page).toHaveURL(/\/admin\/signup/);
+});
+
+test('the first administrator can be created from the UI', async ({ page, playwright }) => {
+  const api = await playwright.request.newContext();
+  await api.post(`${API_URL}/test/clear-admins`);
+
+  const problems = watchForFailures(page);
+  const email = `pw.ui.admin.${Date.now()}@example.test`;
+  await page.goto('/admin/signup');
+  await fillSignup(page, email);
+  await expect(page.getByText('Administrator created')).toBeVisible();
+
+  // Created verified, so it signs straight in with no code to fetch.
+  await submitAdminLogin(page, email, SETUP_PASSWORD);
+  await page.waitForURL(/\/admin\/overview/);
+  await expect(page.getByText('Total Users')).toBeVisible();
+  await assertRendered(page, '/admin/signup', problems);
+
+  // Put the suite's own admin back for the tests that follow.
+  await api.post(`${API_URL}/test/make-admin?email=${encodeURIComponent(admin.email)}`);
+  await api.dispose();
+});
+
+test('the setup key is required', async ({ page, playwright }) => {
+  const api = await playwright.request.newContext();
+  await api.post(`${API_URL}/test/clear-admins`);
+
+  await page.goto('/admin/signup');
+  await fillSignup(page, `pw.ui.admin.${Date.now()}@example.test`, 'not-the-key');
+  await expect(page.getByText(/setup key is not correct/i)).toBeVisible();
+
+  await api.post(`${API_URL}/test/make-admin?email=${encodeURIComponent(admin.email)}`);
+  await api.dispose();
+});
+
+test('an admin grants another admin access from settings', async ({ page, playwright }) => {
+  const problems = watchForFailures(page);
+  const api = await playwright.request.newContext();
+  const colleague = await seedVerifiedUser(api);
+  await api.dispose();
+
+  await signIn(page, admin);
+  await page.goto('/admin/settings');
+  await page.waitForLoadState('networkidle');
+
+  await expect(page.getByText('Administrators')).toBeVisible();
+  await page.getByPlaceholder('colleague@company.com').fill(colleague.email);
+  await page.getByRole('button', { name: 'Grant' }).click();
+
+  await expect(page.getByText(colleague.email)).toBeVisible();
+  await assertRendered(page, '/admin/settings', problems);
+
+  // The grant is real, not just a row in a list: they can sign in as an admin.
+  await signIn(page, colleague);
+  await page.goto('/admin/overview');
+  await expect(page.getByText('Total Users')).toBeVisible();
+});
 
 test('an admin signs in through the admin login form', async ({ page }) => {
   const problems = watchForFailures(page);

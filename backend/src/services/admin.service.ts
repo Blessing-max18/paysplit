@@ -4,7 +4,7 @@ import { AuditService } from './audit.service';
 import { maskTail } from '../lib/crypto';
 import { LedgerService } from './ledger.service';
 import { PaymentProvider } from '../providers/payment.provider';
-import { BadGatewayError, BadRequestError, NotFoundError } from '../lib/errors';
+import { BadGatewayError, BadRequestError, ConflictError, NotFoundError } from '../lib/errors';
 
 const PAGE = 20;
 
@@ -35,6 +35,64 @@ export class AdminService {
       totalSalaryPaidKobo: live._sum.amountKobo ?? 0n, salaryPaymentsCount: live._count,
       testPayInsKobo: test._sum.amountKobo ?? 0n, testPayInsCount: test._count,
     };
+  }
+
+  /** Everyone who can reach the admin area. */
+  async admins() {
+    const admins = await this.prisma.user.findMany({
+      where: { role: 'ADMIN' },
+      orderBy: { createdAt: 'asc' },
+      select: { id: true, email: true, firstName: true, lastName: true, createdAt: true },
+    });
+    return admins.map((a) => ({
+      id: a.id, email: a.email, name: `${a.firstName} ${a.lastName}`, createdAt: a.createdAt,
+    }));
+  }
+
+  /**
+   * Promotes an existing user to administrator.
+   *
+   * This is the path for every admin after the first: the person signs up
+   * normally, then someone who is already in grants them access. Note that an
+   * admin cannot receive salary (payInEligibility refuses a non-USER role), so
+   * promoting someone retires their own salary account.
+   */
+  async grantAdmin(actorId: string, emailInput: string, ip?: string) {
+    const email = emailInput.trim().toLowerCase();
+    const user = await this.prisma.user.findUnique({ where: { email } });
+    if (!user) throw new NotFoundError('No user with that email has signed up yet.');
+    if (user.role === 'ADMIN') throw new ConflictError('That user is already an administrator.');
+    if (!user.emailVerifiedAt) {
+      throw new BadRequestError('That user has not verified their email address yet.');
+    }
+
+    await this.prisma.user.update({ where: { id: user.id }, data: { role: 'ADMIN' } });
+    await this.audit.log({
+      action: 'admin.access_granted', actorId, entityType: 'User', entityId: user.id,
+      ip, metadata: { email },
+    });
+    return { id: user.id, email: user.email, name: `${user.firstName} ${user.lastName}` };
+  }
+
+  /** Takes administrator access away, leaving the account otherwise intact. */
+  async revokeAdmin(actorId: string, userId: string, ip?: string) {
+    if (userId === actorId) {
+      throw new BadRequestError('You cannot remove your own administrator access.');
+    }
+    const user = await this.prisma.user.findUnique({ where: { id: userId } });
+    if (!user || user.role !== 'ADMIN') throw new NotFoundError('That administrator was not found.');
+
+    const remaining = await this.prisma.user.count({ where: { role: 'ADMIN' } });
+    if (remaining <= 1) {
+      throw new BadRequestError('There must be at least one administrator.');
+    }
+
+    await this.prisma.user.update({ where: { id: userId }, data: { role: 'USER' } });
+    await this.audit.log({
+      action: 'admin.access_revoked', actorId, entityType: 'User', entityId: userId,
+      ip, metadata: { email: user.email },
+    });
+    return { id: userId };
   }
 
   async users(query: { q?: string; cursor?: string }) {
