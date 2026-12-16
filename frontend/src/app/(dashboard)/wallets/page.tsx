@@ -3,13 +3,14 @@
 import { useWallets, useCreateWallet } from '@/hooks/use-wallets';
 import { useBeneficiaries, useBanks, useCreateBeneficiary, useResolveBankAccount } from '@/hooks/use-beneficiaries';
 import { useTransactions } from '@/hooks/use-transactions';
+import { Pagination } from '@/components/ui/pagination';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
 import { formatNaira, formatDate, formatDateShort } from '@/lib/format';
-import { Plus, ChevronRight, ChevronLeft, Search, ArrowUpRight, ArrowDownLeft, ArrowRight, X } from 'lucide-react';
+import { Plus, ChevronRight, Search, ArrowUpRight, ArrowDownLeft, ArrowRight, X } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
@@ -50,6 +51,15 @@ const accentColors = [
   { value: 'red', label: 'Red', dot: 'bg-red-500' },
 ];
 
+const ACTIVITY_PAGE_SIZE = 5;
+
+/** The Badge component keys off lowercase words, the API speaks enum values. */
+function badgeStatus(status: string) {
+  if (status === 'SUCCESS' || status === 'SUCCESSFUL') return 'success';
+  if (status === 'FAILED') return 'failed';
+  return 'pending';
+}
+
 export default function WalletsPage() {
   const router = useRouter();
   const [tab, setTab] = useState<'wallets' | 'beneficiary'>('wallets');
@@ -62,7 +72,8 @@ export default function WalletsPage() {
 
   const { data: wallets, isLoading: walletsLoading } = useWallets();
   const { data: beneficiaries, isLoading: beneficiariesLoading } = useBeneficiaries();
-  const { data: transactions } = useTransactions({});
+  const { data: transactions } = useTransactions({ page, take: ACTIVITY_PAGE_SIZE });
+  const activity = transactions?.items ?? [];
   const { data: banks } = useBanks();
   const createWallet = useCreateWallet();
   const createBeneficiary = useCreateBeneficiary();
@@ -250,28 +261,30 @@ export default function WalletsPage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {transactions?.data?.length ? transactions.data.slice(0, 5).map((tx: any) => (
+                  {activity.length ? activity.map((tx) => (
                     <tr key={tx.id} className="border-t border-gray-50 hover:bg-gray-50/50">
                       <td className="px-6 py-3.5"><input type="checkbox" className="w-4 h-4 rounded border-gray-300" /></td>
                       <td className="px-4 py-3.5 text-sm text-gray-600 font-mono">{tx.reference}</td>
                       <td className="px-4 py-3.5">
                         <div className="flex items-center gap-2.5">
-                          <div className={`w-7 h-7 rounded-full flex items-center justify-center ${tx.type === 'credit' ? 'bg-green-50' : 'bg-blue-50'}`}>
-                            {tx.type === 'credit' ? <ArrowDownLeft className="w-3.5 h-3.5 text-green-500" /> : <ArrowUpRight className="w-3.5 h-3.5 text-primary-500" />}
+                          <div className={`w-7 h-7 rounded-full flex items-center justify-center ${tx.direction === 'CREDIT' ? 'bg-green-50' : 'bg-blue-50'}`}>
+                            {tx.direction === 'CREDIT' ? <ArrowDownLeft className="w-3.5 h-3.5 text-green-500" /> : <ArrowUpRight className="w-3.5 h-3.5 text-primary-500" />}
                           </div>
-                          <span className="text-sm text-gray-850">{tx.destination}</span>
+                          <span className="text-sm text-gray-850">{tx.description}</span>
                         </div>
                       </td>
                       <td className="px-4 py-3.5">
-                        <span className="inline-flex px-2.5 py-0.5 rounded border border-gray-200 text-xs text-gray-600">{tx.category || 'Savings'}</span>
+                        <span className="inline-flex px-2.5 py-0.5 rounded border border-gray-200 text-xs text-gray-600">{tx.category}</span>
                       </td>
                       <td className="px-4 py-3.5 text-sm text-gray-500">{formatDate(tx.createdAt)}</td>
-                      <td className="px-4 py-3.5"><Badge status={tx.status}>{tx.status}</Badge></td>
-                      <td className={`px-4 py-3.5 text-right font-medium font-mono ${tx.type === 'credit' ? 'text-green-500' : 'text-red-500'}`}>
-                        {tx.type === 'credit' ? '' : '-'}{formatNaira(tx.amountKobo)}
+                      <td className="px-4 py-3.5"><Badge status={badgeStatus(tx.status)}>{tx.status}</Badge></td>
+                      <td className={`px-4 py-3.5 text-right font-medium font-mono ${tx.direction === 'CREDIT' ? 'text-green-500' : 'text-red-500'}`}>
+                        {tx.direction === 'CREDIT' ? '' : '-'}{formatNaira(tx.amountKobo)}
                       </td>
                       <td className="px-4 py-3.5">
-                        <Link href={`/transactions/${tx.id}`}><ChevronRight className="w-4 h-4 text-gray-400" /></Link>
+                        {tx.direction === 'DEBIT' && (
+                          <Link href={`/transactions/${tx.id}`}><ChevronRight className="w-4 h-4 text-gray-400" /></Link>
+                        )}
                       </td>
                     </tr>
                   )) : (
@@ -280,18 +293,14 @@ export default function WalletsPage() {
                 </tbody>
               </table>
             </div>
-            <div className="flex items-center justify-between px-6 py-4 border-t border-gray-100">
-              <span className="text-xs text-gray-400">Showing 10 of 2,045 activity entries</span>
-              <div className="flex items-center gap-1">
-                <button className="w-8 h-8 flex items-center justify-center rounded-full border border-gray-200 text-gray-400 hover:bg-gray-50 cursor-pointer"><ChevronLeft className="w-4 h-4" /></button>
-                {[1, 2, 3, 4, 5].map((p) => (
-                  <button key={p} onClick={() => setPage(p)} className={`w-8 h-8 flex items-center justify-center rounded-full text-sm font-medium cursor-pointer ${page === p ? 'bg-gray-850 text-white' : 'text-gray-600 hover:bg-gray-50'}`}>{p}</button>
-                ))}
-                <span className="text-gray-400 px-1">...</span>
-                <button className="w-8 h-8 flex items-center justify-center rounded-full text-sm font-medium text-gray-600 hover:bg-gray-50 cursor-pointer">10</button>
-                <button className="w-8 h-8 flex items-center justify-center rounded-full border border-gray-200 text-gray-400 hover:bg-gray-50 cursor-pointer"><ChevronRight className="w-4 h-4" /></button>
-              </div>
-            </div>
+            <Pagination
+              page={transactions?.page ?? page}
+              pageSize={transactions?.pageSize ?? ACTIVITY_PAGE_SIZE}
+              total={transactions?.total ?? 0}
+              shown={activity.length}
+              onPageChange={setPage}
+              noun="activity entries"
+            />
           </Card>
         </>
       )}

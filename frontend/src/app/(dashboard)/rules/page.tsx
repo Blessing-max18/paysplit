@@ -10,7 +10,8 @@ import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
 import { formatNaira, formatDate, bpsToPercent } from '@/lib/format';
-import { Plus, Edit2, Trash2, Pause, Play, Search, ChevronLeft, ChevronRight, ArrowUpRight, X, Wallet, Users } from 'lucide-react';
+import { Plus, Edit2, Trash2, Pause, Play, Search, X, Wallet, Users } from 'lucide-react';
+import { Pagination } from '@/components/ui/pagination';
 import Link from 'next/link';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
@@ -21,7 +22,6 @@ export default function RulesPage() {
   const { data: wallets } = useWallets();
   const { data: beneficiaries } = useBeneficiaries();
   const [filter, setFilter] = useState<'all' | 'ACTIVE' | 'PAUSED'>('all');
-  const [page, setPage] = useState(1);
   const [showCreateModal, setShowCreateModal] = useState(false);
   const activateRule = useActivateRule();
   const pauseRule = usePauseRule();
@@ -238,16 +238,13 @@ export default function RulesPage() {
           </table>
         </div>
 
-        <div className="flex items-center justify-between px-6 py-4 border-t border-gray-100">
-          <span className="text-xs text-gray-400">Showing {filtered.length} of {rules?.length || 0} activity entries</span>
-          <div className="flex items-center gap-1">
-            <button className="w-8 h-8 flex items-center justify-center rounded-full border border-gray-200 text-gray-400 hover:bg-gray-50 cursor-pointer"><ChevronLeft className="w-4 h-4" /></button>
-            {[1, 2, 3].map((p) => (
-              <button key={p} onClick={() => setPage(p)} className={`w-8 h-8 flex items-center justify-center rounded-full text-sm font-medium cursor-pointer ${page === p ? 'bg-gray-850 text-white' : 'text-gray-600 hover:bg-gray-50'}`}>{p}</button>
-            ))}
-            <button className="w-8 h-8 flex items-center justify-center rounded-full border border-gray-200 text-gray-400 hover:bg-gray-50 cursor-pointer"><ChevronRight className="w-4 h-4" /></button>
-          </div>
-        </div>
+        <Pagination
+          page={1}
+          pageSize={filtered.length || 1}
+          total={filtered.length}
+          shown={filtered.length}
+          noun="split rules"
+        />
       </Card>
 
       {/* Create Split Rule Modal */}

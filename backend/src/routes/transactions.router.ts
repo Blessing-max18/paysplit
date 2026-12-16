@@ -7,6 +7,26 @@ export function transactionsRouter(c: Container): Router {
 
   r.use(authenticate(c.env), requireEmailVerified);
 
+  r.get('/', async (req, res, next) => {
+    try {
+      res.json(await c.transactions.list(req.user!.id, {
+        page: req.query.page ? Number(req.query.page) : undefined,
+        take: req.query.take ? Number(req.query.take) : undefined,
+        q: req.query.q as string | undefined,
+      }));
+    } catch (e) { next(e); }
+  });
+
+  r.get('/statements', async (req, res, next) => {
+    try {
+      const csv = await c.transactions.statementCsv(req.user!.id);
+      const stamp = new Date().toISOString().slice(0, 10);
+      res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+      res.setHeader('Content-Disposition', `attachment; filename="paysplit-statement-${stamp}.csv"`);
+      res.send(csv);
+    } catch (e) { next(e); }
+  });
+
   r.get('/salary-payments', async (req, res, next) => {
     try {
       const userId = req.user!.id;

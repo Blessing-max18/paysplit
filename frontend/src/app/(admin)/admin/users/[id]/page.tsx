@@ -9,6 +9,7 @@ import { useParams } from 'next/navigation';
 import { useState } from 'react';
 import { useAdminUser } from '@/hooks/use-admin';
 import { SendTestSalary } from '@/components/admin/send-test-salary';
+import { Pagination } from '@/components/ui/pagination';
 import { formatNaira, formatDate } from '@/lib/format';
 
 type Tab = 'transactions' | 'split' | 'wallets' | 'beneficiary' | 'profile';
@@ -52,6 +53,9 @@ export default function AdminUserDetailPage() {
       date: formatDate(e.createdAt), status: e.status, amount: `-${formatNaira(Number(e.allocatedKobo || 0))}`, isCredit: false,
     })),
   ];
+
+  // The wallet tab shows the money-movement subset of the same feed.
+  const walletActivity = transactions.slice(0, 5);
 
   const splitRules = realRules.map((r: any) => ({
     name: r.name,
@@ -209,18 +213,13 @@ export default function AdminUserDetailPage() {
                 ))}
               </tbody>
             </table>
-            <div className="flex items-center justify-between px-6 py-4 border-t border-gray-100">
-              <span className="text-xs text-gray-400">Showing 10 of 2,045 activity entries</span>
-              <div className="flex items-center gap-1">
-                <button className="w-8 h-8 rounded-full border border-gray-200 text-gray-400 hover:bg-gray-50 cursor-pointer flex items-center justify-center"><ChevronLeft className="w-4 h-4" /></button>
-                {[1, 2, 3, 4, 5].map((p) => (
-                  <button key={p} onClick={() => setPage(p)} className={`w-8 h-8 rounded-full text-sm font-medium cursor-pointer flex items-center justify-center ${page === p ? 'bg-gray-850 text-white' : 'text-gray-600 hover:bg-gray-50'}`}>{p}</button>
-                ))}
-                <span className="text-gray-400 px-1">...</span>
-                <button className="w-8 h-8 rounded-full text-sm font-medium text-gray-600 hover:bg-gray-50 cursor-pointer flex items-center justify-center">10</button>
-                <button className="w-8 h-8 rounded-full border border-gray-200 text-gray-400 hover:bg-gray-50 cursor-pointer flex items-center justify-center"><ChevronRight className="w-4 h-4" /></button>
-              </div>
-            </div>
+            <Pagination
+              page={1}
+              pageSize={transactions.length || 1}
+              total={transactions.length}
+              shown={transactions.length}
+              noun="activity entries"
+            />
           </Card>
         )}
 
@@ -264,9 +263,13 @@ export default function AdminUserDetailPage() {
                 ))}
               </tbody>
             </table>
-            <div className="px-6 py-3 border-t border-gray-100">
-              <span className="text-xs text-gray-400">Showing 5 of 7 activity entries</span>
-            </div>
+            <Pagination
+              page={1}
+              pageSize={splitRules.length || 1}
+              total={splitRules.length}
+              shown={splitRules.length}
+              noun="split rules"
+            />
           </Card>
         )}
 
@@ -334,7 +337,7 @@ export default function AdminUserDetailPage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {transactions.slice(0, 5).map((tx: any, i: number) => (
+                  {walletActivity.map((tx: any, i: number) => (
                     <tr key={i} className="border-t border-gray-50 hover:bg-gray-50/50">
                       <td className="px-6 py-3"><input type="checkbox" className="w-4 h-4 rounded border-gray-300" /></td>
                       <td className="px-4 py-3 font-mono text-xs text-gray-600">{tx.ref}</td>
@@ -355,18 +358,13 @@ export default function AdminUserDetailPage() {
                   ))}
                 </tbody>
               </table>
-              <div className="flex items-center justify-between px-6 py-4 border-t border-gray-100">
-                <span className="text-xs text-gray-400">Showing 10 of 2,045 activity entries</span>
-                <div className="flex items-center gap-1">
-                  <button className="w-8 h-8 rounded-full border border-gray-200 text-gray-400 hover:bg-gray-50 cursor-pointer flex items-center justify-center"><ChevronLeft className="w-4 h-4" /></button>
-                  {[1, 2, 3, 4, 5].map((p) => (
-                    <button key={p} onClick={() => setPage(p)} className={`w-8 h-8 rounded-full text-sm font-medium cursor-pointer flex items-center justify-center ${page === p ? 'bg-primary-500 text-white' : 'text-gray-600 hover:bg-gray-50'}`}>{p}</button>
-                  ))}
-                  <span className="text-gray-400 px-1">...</span>
-                  <button className="w-8 h-8 rounded-full text-sm font-medium text-gray-600 hover:bg-gray-50 cursor-pointer flex items-center justify-center">10</button>
-                  <button className="w-8 h-8 rounded-full border border-gray-200 text-gray-400 hover:bg-gray-50 cursor-pointer flex items-center justify-center"><ChevronRight className="w-4 h-4" /></button>
-                </div>
-              </div>
+              <Pagination
+                page={1}
+                pageSize={walletActivity.length || 1}
+                total={walletActivity.length}
+                shown={walletActivity.length}
+                noun="activity entries"
+              />
             </Card>
           </>
         )}
@@ -420,9 +418,13 @@ export default function AdminUserDetailPage() {
                 ))}
               </tbody>
             </table>
-            <div className="px-6 py-3 border-t border-gray-100">
-              <span className="text-xs text-gray-400">Showing 5 of 7 activity entries</span>
-            </div>
+            <Pagination
+              page={1}
+              pageSize={beneficiaries.length || 1}
+              total={beneficiaries.length}
+              shown={beneficiaries.length}
+              noun="recipients"
+            />
           </Card>
         )}
 

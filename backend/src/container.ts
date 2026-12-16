@@ -8,6 +8,7 @@ import { AuthService } from './services/auth.service';
 import { AccountsService } from './services/accounts.service';
 import { KycService, KycRegionRouter } from './services/kyc.service';
 import { WalletsService } from './services/wallets.service';
+import { TransactionsService } from './services/transactions.service';
 import { BeneficiariesService } from './services/beneficiaries.service';
 import { RulesService } from './services/rules.service';
 import { TransfersService } from './services/transfers.service';
@@ -62,6 +63,7 @@ export function createContainer(overrides: ContainerOverrides = {}) {
   const kycRouter = new KycRegionRouter(verificationProvider);
   const kyc = new KycService(prisma, kycRouter, accounts, audit, notifications, env);
   const wallets = new WalletsService(prisma, ledger, audit);
+  const transactions = new TransactionsService(prisma);
   const beneficiaries = new BeneficiariesService(prisma, audit, env, paymentProvider);
   const rules = new RulesService(prisma, audit);
 
@@ -74,7 +76,7 @@ export function createContainer(overrides: ContainerOverrides = {}) {
   return {
     env, prisma, emailProvider, paymentProvider, verificationProvider,
     audit, notifications, ledger, auth, accounts, kyc, wallets,
-    beneficiaries, rules, transfers, executions, salary, webhooks, admin,
+    beneficiaries, rules, transfers, executions, salary, webhooks, admin, transactions,
   };
 }
 

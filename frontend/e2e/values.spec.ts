@@ -1,3 +1,4 @@
+import { readFileSync } from 'fs';
 import { test, expect } from '@playwright/test';
 import { seedFullAccount, signIn, SeededUser } from './support/seed';
 
@@ -117,4 +118,53 @@ test('a beneficiary detail page opens from the recipients tab', async ({ page })
   // Masked, and the full number must never reach the browser.
   expect(body).toContain('******6789');
   expect(body).not.toContain('0123456789');
+});
+
+test('the transactions page counts what is actually there', async ({ page }) => {
+  await signIn(page, user);
+  await page.goto('/transactions');
+  await page.waitForLoadState('networkidle');
+
+  // The seeded account has one salary arrival and one beneficiary payout.
+  await expect(page.getByText('Showing 1–2 of 2 transactions')).toBeVisible();
+  // The figure the footer used to invent, regardless of the data.
+  await expect(page.getByText('2,045')).toHaveCount(0);
+
+  await expect(page.getByText('Salary received (test)')).toBeVisible();
+  await expect(page.getByText('Family Support')).toBeVisible();
+  await expect(page.getByRole('cell', { name: '₦500,000.00' })).toBeVisible();
+  await expect(page.getByRole('cell', { name: '-₦25,000.00' })).toBeVisible();
+});
+
+test('the statement downloads as a real CSV', async ({ page }) => {
+  await signIn(page, user);
+  await page.goto('/transactions');
+  await page.waitForLoadState('networkidle');
+
+  const download = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByRole('button', { name: /Export Statement CSV/ }).click(),
+  ]).then(([d]) => d);
+
+  expect(download.suggestedFilename()).toMatch(/^paysplit-statement-\d{4}-\d{2}-\d{2}\.csv$/);
+
+  const path = await download.path();
+  const csv = readFileSync(path, 'utf8');
+  expect(csv.split('\r\n')[0]).toContain('Amount (NGN)');
+  expect(csv).toContain('"Money in"');
+  expect(csv).toContain('"500000.00"');
+  expect(csv).toContain('"Family Support"');
+});
+
+test('searching the transactions narrows them', async ({ page }) => {
+  await signIn(page, user);
+  await page.goto('/transactions');
+  await page.waitForLoadState('networkidle');
+
+  await page.getByPlaceholder('Reference or recipient').fill('Family');
+  await expect(page.getByText('Showing 1–1 of 1 transactions')).toBeVisible();
+  await expect(page.getByText('Salary received (test)')).toHaveCount(0);
+
+  await page.getByPlaceholder('Reference or recipient').fill('nothing-matches-this');
+  await expect(page.getByText(/Nothing matches/)).toBeVisible();
 });
