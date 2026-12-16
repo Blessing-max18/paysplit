@@ -8,6 +8,7 @@ import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useState } from 'react';
 import { useAdminUser } from '@/hooks/use-admin';
+import { SendTestSalary } from '@/components/admin/send-test-salary';
 import { formatNaira, formatDate } from '@/lib/format';
 
 type Tab = 'transactions' | 'split' | 'wallets' | 'beneficiary' | 'profile';
@@ -97,11 +98,11 @@ export default function AdminUserDetailPage() {
 
         {/* Profile header */}
         <Card>
-          <div className="flex items-center gap-5">
+          <div className="flex items-start gap-5">
             <div className="w-16 h-16 rounded-full bg-gradient-to-br from-amber-200 to-orange-300 flex items-center justify-center text-xl font-bold text-white shrink-0">
               {initials}
             </div>
-            <div>
+            <div className="flex-1 min-w-0">
               <div className="flex items-center gap-2.5">
                 <h2 className="text-2xl font-bold text-gray-850">{fullName}</h2>
                 <span className={`inline-flex px-2 py-0.5 rounded text-[11px] font-medium border ${profile?.kycStatus === 'APPROVED' ? 'text-green-600 bg-green-50 border-green-200' : 'text-amber-600 bg-amber-50 border-amber-200'}`}>
@@ -113,6 +114,9 @@ export default function AdminUserDetailPage() {
                 <span className="text-sm text-gray-400">Country: {profile?.country || '—'}</span>
                 <span className="text-sm text-gray-400">Joined: {profile?.createdAt ? formatDate(profile.createdAt) : '—'}</span>
               </div>
+            </div>
+            <div className="w-[360px] shrink-0">
+              <SendTestSalary userId={id} payIn={data?.payIn} />
             </div>
           </div>
         </Card>

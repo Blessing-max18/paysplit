@@ -6,21 +6,50 @@ import { Input } from '@/components/ui/input';
 import { Eye, EyeOff, Globe } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
+import { useLogin } from '@/hooks/use-auth';
+import { useAuthStore } from '@/stores/auth-store';
+import { api } from '@/lib/api-client';
+import type { User } from '@/types/api';
 
 export default function AdminLoginPage() {
   const router = useRouter();
+  const login = useLogin();
+  const { setUser, logout } = useAuthStore();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [remember, setRemember] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setError(null);
     setLoading(true);
-    setTimeout(() => {
-      router.push('/admin/overview');
-    }, 500);
+    try {
+      await login.mutateAsync({ email, password });
+
+      // Login returns tokens only, so the role has to be read back separately.
+      const me = await api.get<User>('/auth/me');
+      if (me.data.role !== 'ADMIN') {
+        // Drop the session rather than leave them holding a token on a page
+        // whose every request the server will refuse.
+        logout();
+        setError('This account does not have admin access.');
+        return;
+      }
+
+      setUser(me.data);
+      router.replace('/admin/overview');
+    } catch (err: any) {
+      setError(
+        err?.code === 'ERR_NETWORK'
+          ? 'Network error — please check your internet connection and try again.'
+          : err?.response?.data?.message || 'Incorrect email or password. Please try again.',
+      );
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -47,7 +76,11 @@ export default function AdminLoginPage() {
               type="email"
               placeholder="Enter your email"
               value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              error={error || undefined}
+              onChange={(e) => {
+                setEmail(e.target.value);
+                if (error) setError(null);
+              }}
             />
 
             <div>
@@ -57,7 +90,10 @@ export default function AdminLoginPage() {
                   type={showPassword ? 'text' : 'password'}
                   placeholder="••••••"
                   value={password}
-                  onChange={(e) => setPassword(e.target.value)}
+                  onChange={(e) => {
+                    setPassword(e.target.value);
+                    if (error) setError(null);
+                  }}
                   className="w-full h-11 px-3.5 pr-10 rounded-lg border border-gray-200 text-sm bg-white hover:border-gray-300 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 outline-none transition-all"
                 />
                 <button
