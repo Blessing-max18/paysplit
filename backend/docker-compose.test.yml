@@ -1,0 +1,20 @@
+# Throwaway Postgres for the integration suite. Deliberately on a non-default
+# port so it can never be confused with a real database, and with no volume so
+# the data disappears with the container.
+services:
+  postgres-test:
+    image: postgres:16-alpine
+    container_name: paysplit-postgres-test
+    environment:
+      POSTGRES_USER: paysplit
+      POSTGRES_PASSWORD: paysplit
+      POSTGRES_DB: paysplit_test
+    ports:
+      - '55432:5432'
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U paysplit -d paysplit_test']
+      interval: 2s
+      timeout: 3s
+      retries: 30

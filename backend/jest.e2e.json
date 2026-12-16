@@ -1,0 +1,12 @@
+{
+  "preset": "ts-jest",
+  "testEnvironment": "node",
+  "roots": ["<rootDir>/tests"],
+  "testMatch": ["**/*.test.ts"],
+  "testTimeout": 30000,
+  "globalSetup": "<rootDir>/tests/support/global-setup.ts",
+  "setupFilesAfterEnv": ["<rootDir>/tests/support/setup-after-env.ts"],
+  "transform": {
+    "^.+\\.ts$": ["ts-jest", { "tsconfig": "tsconfig.test.json" }]
+  }
+}

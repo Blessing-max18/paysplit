@@ -16,6 +16,9 @@ import { SalaryService } from './services/salary.service';
 import { WebhooksService } from './services/webhooks.service';
 import { AdminService } from './services/admin.service';
 
+import { EmailProvider } from './providers/email.provider';
+import { PaymentProvider } from './providers/payment.provider';
+import { VerificationProvider } from './providers/verification.provider';
 import { ZeptoMailProvider } from './providers/zeptomail.provider';
 import { ResendProvider } from './providers/resend.provider';
 import { BrevoProvider } from './providers/brevo.provider';
@@ -29,15 +32,26 @@ function pickEmailProvider(env: ReturnType<typeof getEnv>) {
   return new ZeptoMailProvider(env);
 }
 
-export function createContainer() {
+/**
+ * Swappable outbound edges. Nothing in the app passes these; they exist so tests
+ * can run the real services against fakes instead of calling a live gateway,
+ * sending real email, or needing credentials.
+ */
+export type ContainerOverrides = {
+  emailProvider?: EmailProvider;
+  paymentProvider?: PaymentProvider;
+  verificationProvider?: VerificationProvider;
+};
+
+export function createContainer(overrides: ContainerOverrides = {}) {
   const env = getEnv();
   const prisma = getPrisma();
 
-  const emailProvider = pickEmailProvider(env);
-  const paymentProvider = new HePaidProvider(env);
-  const verificationProvider = env.SANDBOX_MODE
-    ? new SandboxKycProvider()
-    : new DojahProvider(env);
+  const emailProvider = overrides.emailProvider ?? pickEmailProvider(env);
+  const paymentProvider = overrides.paymentProvider ?? new HePaidProvider(env);
+  const verificationProvider =
+    overrides.verificationProvider ??
+    (env.SANDBOX_MODE ? new SandboxKycProvider() : new DojahProvider(env));
 
   const audit = new AuditService(prisma);
   const notifications = new NotificationsService(prisma, emailProvider);
