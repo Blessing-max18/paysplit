@@ -13,7 +13,7 @@ export function dashboardRouter(c: Container): Router {
 
       const [user, account, wallets, beneficiaries, rules, latestSalary, recentExecutions, unread] = await Promise.all([
         c.prisma.user.findUniqueOrThrow({ where: { id: userId } }),
-        c.accounts.get(userId),
+        c.accounts.getWithBalance(userId),
         c.wallets.list(userId),
         c.beneficiaries.list(userId),
         c.rules.list(userId),

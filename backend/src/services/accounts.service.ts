@@ -3,6 +3,7 @@ import { PrismaClient } from '@prisma/client';
 import { Env } from '../config/env';
 import { AuditService } from './audit.service';
 import { NotificationsService } from './notifications.service';
+import { LedgerService } from './ledger.service';
 import { PaymentProvider } from '../providers/payment.provider';
 import { BadGatewayError } from '../lib/errors';
 
@@ -15,10 +16,27 @@ export class AccountsService {
     private readonly notifications: NotificationsService,
     private readonly config: Env,
     private readonly payments: PaymentProvider,
+    private readonly ledger: LedgerService,
   ) {}
 
   get(userId: string) {
     return this.prisma.salaryAccount.findUnique({ where: { userId } });
+  }
+
+  /**
+   * The account plus what is actually sitting in it.
+   *
+   * The balance lives in the ledger, not on the row, so it has to be summed —
+   * callers that render "available to split" need this rather than `get`.
+   */
+  async getWithBalance(userId: string) {
+    const account = await this.get(userId);
+    if (!account) return null;
+    const ledgerAccount = await this.ledger.salary(this.prisma, userId);
+    return {
+      ...account,
+      availableBalanceKobo: await this.ledger.balance(this.prisma, ledgerAccount),
+    };
   }
 
   async provision(userId: string, bvn?: string) {

@@ -30,8 +30,9 @@ export const mockAuthResponse: AuthResponse = {
 export const mockSalaryAccount: SalaryAccount = {
   id: 'acc_001',
   accountNumber: '1029384756',
+  accountName: 'Test User PaySplit',
   bankName: 'Providus Bank / PaySplit',
-  balanceKobo: 85000000,
+  availableBalanceKobo: 85000000,
   createdAt: '2025-06-15T10:00:00Z',
 };
 

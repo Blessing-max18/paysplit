@@ -19,11 +19,15 @@ export interface AuthResponse {
   expiresIn: number;
 }
 
+// Mirrors getWithBalance() in backend/src/services/accounts.service.ts. The
+// balance is summed from the ledger, not stored on the row, and is returned as
+// availableBalanceKobo — there is no `balanceKobo` here.
 export interface SalaryAccount {
   id: string;
   accountNumber: string;
+  accountName: string;
   bankName: string;
-  balanceKobo: number;
+  availableBalanceKobo: number;
   createdAt: string;
 }
 

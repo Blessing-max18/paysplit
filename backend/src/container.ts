@@ -58,7 +58,7 @@ export function createContainer(overrides: ContainerOverrides = {}) {
   const ledger = new LedgerService(prisma);
 
   const auth = new AuthService(prisma, env, audit, notifications, emailProvider);
-  const accounts = new AccountsService(prisma, audit, notifications, env, paymentProvider);
+  const accounts = new AccountsService(prisma, audit, notifications, env, paymentProvider, ledger);
   const kycRouter = new KycRegionRouter(verificationProvider);
   const kyc = new KycService(prisma, kycRouter, accounts, audit, notifications, env);
   const wallets = new WalletsService(prisma, ledger, audit);

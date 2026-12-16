@@ -9,7 +9,7 @@ export function accountsRouter(c: Container): Router {
 
   r.get('/', async (req, res, next) => {
     try {
-      res.json(await c.accounts.get(req.user!.id));
+      res.json(await c.accounts.getWithBalance(req.user!.id));
     } catch (e) { next(e); }
   });
 

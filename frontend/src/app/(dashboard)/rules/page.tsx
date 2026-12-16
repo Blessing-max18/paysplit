@@ -40,7 +40,7 @@ export default function RulesPage() {
     ?.filter((r) => r.status === 'ACTIVE')
     .reduce((sum, r) => sum + (r.amountKobo || 0), 0) || 0;
 
-  const salaryKobo = dashboard?.salaryAccount?.balanceKobo || dashboard?.latestSalary?.amountKobo || 0;
+  const salaryKobo = dashboard?.salaryAccount?.availableBalanceKobo || dashboard?.latestSalary?.amountKobo || 0;
   const remaining = salaryKobo - totalAllocated;
   const percentAllocated = salaryKobo > 0 ? Math.round((totalAllocated / salaryKobo) * 100) : 0;
 

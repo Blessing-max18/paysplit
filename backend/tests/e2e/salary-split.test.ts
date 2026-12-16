@@ -59,10 +59,10 @@ async function walletBalances(user: TestUser): Promise<Record<string, number>> {
   return Object.fromEntries(res.body.map((w: any) => [w.name, Number(w.balanceKobo)]));
 }
 
-/** The salary balance is only exposed through the admin view. */
-async function salaryBalance(admin: TestUser, user: TestUser): Promise<number> {
-  const res = await request(app).get(`${API}/admin/users/${user.id}`).set(auth(admin)).expect(200);
-  return Number(res.body.salaryAccount.availableBalanceKobo);
+/** What is left in the salary account, read the way the web app reads it. */
+async function salaryBalance(_admin: TestUser, user: TestUser): Promise<number> {
+  const res = await request(app).get(`${API}/salary-account`).set(auth(user)).expect(200);
+  return Number(res.body.availableBalanceKobo);
 }
 
 describe('salary split', () => {
@@ -72,6 +72,18 @@ describe('salary split', () => {
     const res = await request(app).get(`${API}/salary-account`).set(auth(user)).expect(200);
     expect(res.body.accountNumber).toMatch(/^\d{10}$/);
     expect(res.body.bankName).toBeTruthy();
+    // The client shows what is available to split, so it must come back here.
+    expect(Number(res.body.availableBalanceKobo)).toBe(0);
+  });
+
+  it('reports the salary balance on the dashboard too', async () => {
+    const admin = await createAdmin();
+    const user = await createOnboardedUser();
+
+    await sendSalary(admin, user, 7_500_000);
+
+    const res = await request(app).get(`${API}/dashboard`).set(auth(user)).expect(200);
+    expect(Number(res.body.salaryAccount.availableBalanceKobo)).toBe(7_500_000);
   });
 
   it('splits an incoming salary across wallets by percentage', async () => {

@@ -48,7 +48,7 @@ export default function DashboardPage() {
     { bg: 'bg-green-50', icon: 'bg-green-500', text: 'text-green-600' },
   ];
 
-  const salaryBalance = data?.salaryAccount?.balanceKobo || 0;
+  const salaryBalance = data?.salaryAccount?.availableBalanceKobo || 0;
   const latestSalaryKobo = data?.latestSalary?.amountKobo || 0;
   const activeRules = data?.rules?.filter(r => r.status === 'ACTIVE') || [];
 
