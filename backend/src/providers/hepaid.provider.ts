@@ -1,5 +1,5 @@
 import pino from 'pino';
-import { createHmac, timingSafeEqual } from 'crypto';
+import { createHash, createHmac, timingSafeEqual } from 'crypto';
 import { randomUUID } from 'crypto';
 import { Env } from '../config/env';
 import {
@@ -40,6 +40,36 @@ type HePaidTransaction = {
   virtualAccountId: string | null;
   metadata: Record<string, string> | null;
 };
+
+type HePaidVirtualAccount = {
+  id: string;
+  reference: string;
+  accountName: string;
+  accounts: { bankCode: string; bankName: string; accountNumber: string; accountName: string }[];
+};
+
+function toVirtualAccount(res: HePaidVirtualAccount): VirtualAccount | null {
+  const account = res.accounts?.[0];
+  if (!account) return null;
+  return {
+    providerRef: res.reference,
+    accountNumber: account.accountNumber,
+    accountName: account.accountName,
+    bankName: account.bankName,
+  };
+}
+
+// HePaid has no single code for "you already made this": the answer depends on
+// whether it matched the idempotency key, the reference, or the resource.
+function isAlreadyExists(message: string) {
+  return /idempotency_key_reused|duplicate_reference|reference_taken|already_exists|conflict|HTTP_409/i.test(
+    message,
+  );
+}
+
+function isNotFound(message: string) {
+  return /not_found|HTTP_404/i.test(message);
+}
 
 type HePaidTransfer = {
   id: string;
@@ -97,27 +127,45 @@ export class HePaidProvider implements PaymentProvider {
     phone?: string | null;
     bvn?: string;
   }): Promise<VirtualAccount> {
-    const res = await this.request<{
-      id: string;
-      reference: string;
-      accountName: string;
-      accounts: { bankCode: string; bankName: string; accountNumber: string; accountName: string }[];
-    }>('POST', '/virtual-accounts', {
-      reference: input.reference,
-      customer: { email: input.email, name: `${input.firstName} ${input.lastName}` },
-      accountName: `${input.firstName} ${input.lastName} PaySplit`,
-      currency: 'NGN',
-      identity: input.bvn ? { type: 'Bvn', number: input.bvn } : undefined,
-      metadata: { userRef: input.reference },
-    });
-    const account = res.accounts[0];
-    if (!account) throw new ProviderError('No bank account returned for virtual account', false);
-    return {
-      providerRef: res.reference,
-      accountNumber: account.accountNumber,
-      accountName: account.accountName,
-      bankName: account.bankName,
-    };
+    try {
+      const res = await this.request<HePaidVirtualAccount>('POST', '/virtual-accounts', {
+        reference: input.reference,
+        customer: { email: input.email, name: `${input.firstName} ${input.lastName}` },
+        accountName: `${input.firstName} ${input.lastName} PaySplit`,
+        currency: 'NGN',
+        identity: input.bvn ? { type: 'Bvn', number: input.bvn } : undefined,
+        metadata: { userRef: input.reference },
+      });
+      const account = toVirtualAccount(res);
+      if (!account) throw new ProviderError('No bank account returned for virtual account', false);
+      return account;
+    } catch (err) {
+      // The account may already exist at HePaid from an earlier attempt whose
+      // response we never managed to store. The reference is derived from the
+      // user id, so it cannot be retried under a fresh one — adopt what is
+      // already there rather than leaving the user stuck for good.
+      if (err instanceof ProviderError && isAlreadyExists(err.message)) {
+        const existing = await this.findVirtualAccountByReference(input.reference);
+        if (existing) {
+          logger.info(`Adopted existing HePaid virtual account for reference ${input.reference}`);
+          return existing;
+        }
+      }
+      throw err;
+    }
+  }
+
+  async findVirtualAccountByReference(reference: string): Promise<VirtualAccount | null> {
+    try {
+      const res = await this.request<HePaidVirtualAccount>(
+        'GET',
+        `/virtual-accounts/${encodeURIComponent(reference)}`,
+      );
+      return toVirtualAccount(res);
+    } catch (err) {
+      if (err instanceof ProviderError && isNotFound(err.message)) return null;
+      throw err;
+    }
   }
 
   async verifyPayIn(providerRef: string): Promise<VerifiedPayIn> {
@@ -245,8 +293,17 @@ export class HePaidProvider implements PaymentProvider {
       'Content-Type': 'application/json',
     };
     if (method === 'POST') {
-      headers['Idempotency-Key'] = body && typeof body === 'object' && 'reference' in body
-        ? (body as any).reference
+      // The key must identify the payload, not just the business reference.
+      // The same reference is legitimately sent with different bodies — a salary
+      // account provisioned from KYC carries the user's real BVN, the same
+      // account requested from the setup wizard does not — and binding one key
+      // to two bodies makes HePaid reject every later attempt with
+      // idempotency_key_reused, permanently, since the reference is derived from
+      // the user id and so can never be retried clean.
+      // Hashing the body keeps a true retry idempotent (identical body -> identical
+      // key) while letting a genuinely different request through.
+      headers['Idempotency-Key'] = body
+        ? createHash('sha256').update(`${path}:${JSON.stringify(body)}`).digest('hex')
         : randomUUID();
     }
 

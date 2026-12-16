@@ -46,6 +46,9 @@ export interface PaymentProvider {
     phone?: string | null;
     bvn?: string;
   }): Promise<VirtualAccount>;
+  // Lets provisioning recover an account the provider already created for a
+  // reference we could not store at the time.
+  findVirtualAccountByReference(reference: string): Promise<VirtualAccount | null>;
   verifyPayIn(providerRef: string): Promise<VerifiedPayIn>;
   transfer(input: {
     reference: string;
