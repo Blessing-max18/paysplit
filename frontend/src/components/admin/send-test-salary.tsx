@@ -6,10 +6,25 @@ import { useAdminCreatePayIn } from '@/hooks/use-admin';
 import { formatNaira } from '@/lib/format';
 import { Send, CheckCircle2, AlertTriangle } from 'lucide-react';
 
+type PayInRecord = {
+  id: string;
+  status: 'REQUESTED' | 'CONFIRMED' | 'FAILED';
+  amountKobo: number;
+  note?: string | null;
+  createdAt: string;
+};
+
 type Eligibility = {
   eligible: boolean;
   reason?: string | null;
   activeRules?: unknown[];
+  recent?: PayInRecord[];
+};
+
+const STATUS_STYLES: Record<PayInRecord['status'], string> = {
+  REQUESTED: 'text-amber-700 bg-amber-50 border-amber-200',
+  CONFIRMED: 'text-green-700 bg-green-50 border-green-200',
+  FAILED: 'text-red-700 bg-red-50 border-red-200',
 };
 
 /**
@@ -40,6 +55,7 @@ export function SendTestSalary({ userId, payIn }: { userId: string; payIn?: Elig
   const naira = Number(amount.replace(/[^0-9.]/g, ''));
   const amountKobo = Math.round(naira * 100);
   const activeRuleCount = payIn?.activeRules?.length ?? 0;
+  const recent = payIn?.recent ?? [];
 
   const eligible = payIn?.eligible ?? false;
   const amountValid = Number.isFinite(amountKobo) && amountKobo >= 100;
@@ -111,12 +127,37 @@ export function SendTestSalary({ userId, payIn }: { userId: string; payIn?: Elig
             <div className="flex items-start gap-2 rounded-lg bg-green-50 border border-green-200 p-3 mt-3">
               <CheckCircle2 className="w-4 h-4 text-green-600 shrink-0 mt-0.5" />
               <p className="text-xs text-green-700">
-                {formatNaira(amountKobo)} sent. The provider confirms it in the background — this page
-                updates once it clears, usually within a minute or two.
+                {formatNaira(amountKobo)} submitted. It is not money yet — the provider has to confirm
+                it, and the split runs only then. Watch its status below.
               </p>
             </div>
           )}
         </>
+      )}
+
+      {/* What actually became of the salaries sent here. "Submitted" is not
+          "arrived", and without this the difference was invisible. */}
+      {recent.length > 0 && (
+        <div className="border-t border-gray-100 mt-4 pt-4">
+          <p className="text-[13px] font-medium text-gray-700 mb-2">Test salaries sent</p>
+          <ul className="space-y-2">
+            {recent.map((payIn) => (
+              <li key={payIn.id} className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="text-xs font-medium text-gray-850 font-mono">
+                    {formatNaira(Number(payIn.amountKobo))}
+                  </p>
+                  {payIn.note && <p className="text-[11px] text-gray-400">{payIn.note}</p>}
+                </div>
+                <span
+                  className={`shrink-0 inline-flex px-2 py-0.5 rounded text-[11px] font-medium border ${STATUS_STYLES[payIn.status]}`}
+                >
+                  {payIn.status === 'REQUESTED' ? 'Awaiting provider' : payIn.status}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
     </div>
   );

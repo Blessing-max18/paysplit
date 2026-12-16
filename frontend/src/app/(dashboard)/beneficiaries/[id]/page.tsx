@@ -7,23 +7,32 @@ import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { formatNaira, formatDate } from '@/lib/format';
-import { ArrowLeft, ArrowUpRight } from 'lucide-react';
+import { ArrowLeft, ArrowUpRight, Trash2 } from 'lucide-react';
 import Link from 'next/link';
+
+/** The Badge component keys off lowercase words, the API speaks enum values. */
+function badgeStatus(status: string) {
+  if (status === 'SUCCESS' || status === 'SUCCESSFUL') return 'success';
+  if (status === 'FAILED') return 'failed';
+  return 'pending';
+}
 
 export default function BeneficiaryDetailPage() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
   const { data: beneficiary, isLoading } = useBeneficiary(id);
   const deleteBeneficiary = useDeleteBeneficiary();
-  const { data: transactions } = useTransactions({});
+  const { data: transactions } = useTransactions({ take: 50 });
 
   if (isLoading) return <div className="h-64 bg-gray-100 rounded-xl animate-pulse" />;
   if (!beneficiary) return <div className="text-center py-12 text-gray-500">Beneficiary not found</div>;
 
-  const last4 = beneficiary.accountNumberMasked?.slice(-4);
-  const transfers = (Array.isArray(transactions) ? transactions : (transactions as any)?.data || [])
-    .filter((t: any) => t.beneficiary?.accountNumberLast4 === last4);
-  const totalAllocated = transfers.reduce((s: number, t: any) => s + (t.amountKobo || 0), 0);
+  // The feed names each payout after its recipient, which is how a transfer is
+  // tied back to this page.
+  const transfers = (transactions?.items ?? []).filter(
+    (t) => t.direction === 'DEBIT' && t.description === beneficiary.name,
+  );
+  const totalAllocated = transfers.reduce((s, t) => s + (t.amountKobo || 0), 0);
 
   return (
     <div className="space-y-6">
@@ -47,6 +56,20 @@ export default function BeneficiaryDetailPage() {
             <ArrowLeft className="w-5 h-5 text-gray-600" />
           </button>
           <h2 className="text-lg font-semibold text-gray-850">{beneficiary.name}</h2>
+          <button
+            type="button"
+            onClick={() => {
+              if (!confirm(`Remove ${beneficiary.name}? Their payout history is kept.`)) return;
+              deleteBeneficiary.mutate(beneficiary.id, {
+                onSuccess: () => router.push('/wallets'),
+              });
+            }}
+            disabled={deleteBeneficiary.isPending}
+            className="ml-auto flex items-center gap-1.5 px-3 py-2 rounded-lg border border-red-200 text-sm font-medium text-red-500 hover:bg-red-50 transition-colors cursor-pointer disabled:opacity-50"
+          >
+            <Trash2 className="w-4 h-4" />
+            {deleteBeneficiary.isPending ? 'Removing…' : 'Remove'}
+          </button>
         </div>
 
         {/* Two column layout */}
@@ -125,7 +148,7 @@ export default function BeneficiaryDetailPage() {
                 </thead>
                 <tbody>
                   {transfers.length > 0 ? (
-                    transfers.map((t: any) => (
+                    transfers.map((t) => (
                       <tr key={t.id} className="border-t border-gray-50 hover:bg-gray-50/50">
                         <td className="px-5 py-3"><input type="checkbox" className="w-4 h-4 rounded border-gray-300" /></td>
                         <td className="px-3 py-3 text-sm text-gray-600 font-mono text-xs">{t.id.slice(0, 12)}</td>
@@ -134,14 +157,14 @@ export default function BeneficiaryDetailPage() {
                             <div className="w-6 h-6 rounded-full flex items-center justify-center bg-blue-50">
                               <ArrowUpRight className="w-3 h-3 text-primary-500" />
                             </div>
-                            <span className="text-xs text-gray-850 truncate max-w-[120px]">{t.beneficiary?.name || beneficiary.name}</span>
+                            <span className="text-xs text-gray-850 truncate max-w-[120px]">{beneficiary.name}</span>
                           </div>
                         </td>
                         <td className="px-3 py-3">
                           <span className="inline-flex px-2 py-0.5 rounded border border-gray-200 text-xs text-gray-600">{beneficiary.category}</span>
                         </td>
                         <td className="px-3 py-3 text-xs text-gray-500 whitespace-nowrap">{formatDate(t.createdAt)}</td>
-                        <td className="px-3 py-3"><Badge status={t.status === 'COMPLETED' ? 'success' : t.status.toLowerCase()}>{t.status}</Badge></td>
+                        <td className="px-3 py-3"><Badge status={badgeStatus(t.status)}>{t.status}</Badge></td>
                         <td className="px-3 py-3 text-right font-medium font-mono text-xs text-red-500">-{formatNaira(t.amountKobo)}</td>
                         <td className="px-3 py-3" />
                       </tr>

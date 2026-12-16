@@ -225,7 +225,10 @@ test('an admin sends a test salary and the split runs', async ({ page, playwrigh
   await page.getByLabel('Amount (₦)').fill('200000');
   await page.getByRole('button', { name: 'Send' }).click();
 
-  await expect(page.getByText(/₦200,000.00 sent/)).toBeVisible();
+  await expect(page.getByText(/₦200,000.00 submitted/)).toBeVisible();
+  // Submitted is not arrived: the panel must show the pay-in still awaiting
+  // the provider rather than implying the money has landed.
+  await expect(page.getByText('Awaiting provider')).toBeVisible();
 
   // The provider confirms out of band; run that job instead of waiting on cron.
   const api = await playwright.request.newContext();
@@ -235,6 +238,8 @@ test('an admin sends a test salary and the split runs', async ({ page, playwrigh
   await page.reload();
   await page.waitForLoadState('networkidle');
   await expect(page.getByRole('cell', { name: '₦200,000.00' })).toBeVisible();
+  // And once confirmed it says so, instead of leaving the admin guessing.
+  await expect(page.getByText('CONFIRMED').first()).toBeVisible();
   await assertRendered(page, 'send test salary', problems);
 });
 

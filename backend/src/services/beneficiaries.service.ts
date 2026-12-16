@@ -108,11 +108,24 @@ export class BeneficiariesService {
   async remove(userId: string, id: string) {
     await this.findOwned(userId, id);
     await this.assertNoPendingTransfers(id);
-    await this.prisma.$transaction([
-      this.prisma.splitRule.deleteMany({ where: { beneficiaryId: id } }),
-      this.prisma.beneficiary.update({ where: { id }, data: { deletedAt: new Date() } }),
-    ]);
+    await this.assertNoRules(id);
+    await this.prisma.beneficiary.update({ where: { id }, data: { deletedAt: new Date() } });
     await this.audit.log({ action: 'beneficiary.deleted', actorId: userId, entityType: 'Beneficiary', entityId: id });
+  }
+
+  /**
+   * A rule pointing here is the user's instruction about where their salary
+   * goes. Deleting the recipient used to delete those rules silently, so the
+   * next salary split quietly stopped paying someone. Make them say so.
+   */
+  private async assertNoRules(beneficiaryId: string) {
+    const rules = await this.prisma.splitRule.count({ where: { beneficiaryId } });
+    if (rules > 0) {
+      throw new ConflictError(
+        `${rules} split rule${rules === 1 ? '' : 's'} send money to this recipient. `
+        + 'Delete or repoint them first.',
+      );
+    }
   }
 
   private async assertNoPendingTransfers(beneficiaryId: string) {

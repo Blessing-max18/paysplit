@@ -127,6 +127,7 @@ export class AdminService {
         rules: { orderBy: [{ priority: 'asc' }, { createdAt: 'asc' }] },
         salaryPayments: { orderBy: { receivedAt: 'desc' }, take: 20 },
         executions: { orderBy: { createdAt: 'desc' }, take: 20, include: { allocations: true } },
+        adminPayIns: { orderBy: { createdAt: 'desc' }, take: 10 },
       },
     });
     if (!user) throw new NotFoundError('User not found');
@@ -150,7 +151,26 @@ export class AdminService {
       salaryAccount: user.salaryAccount
         ? { ...user.salaryAccount, availableBalanceKobo: await this.ledger.balance(this.prisma, salaryLedger) }
         : null,
-      payIn: { ...payInEligibility(user), activeRules: user.rules.filter((r) => r.status === 'ACTIVE') },
+      payIn: {
+        ...payInEligibility(user),
+        activeRules: user.rules.filter((r) => r.status === 'ACTIVE'),
+        // What actually happened to the test salaries sent here. Without this the
+        // admin sees "sent" and nothing else, even when the gateway never
+        // confirmed the payment and the split therefore never ran.
+        recent: user.adminPayIns.map((p) => ({
+          id: p.id,
+          status: p.status,
+          amountKobo: p.amountKobo,
+          reason: p.reason,
+          note: p.status === 'REQUESTED'
+            ? 'Waiting for the provider to confirm the payment.'
+            : p.status === 'CONFIRMED'
+              ? 'Confirmed — the split has run.'
+              : p.reason,
+          createdAt: p.createdAt,
+          confirmedAt: p.confirmedAt,
+        })),
+      },
       wallets,
       beneficiaries: user.beneficiaries.map((b) => ({
         id: b.id, name: b.name, category: b.category, bankName: b.bankName,

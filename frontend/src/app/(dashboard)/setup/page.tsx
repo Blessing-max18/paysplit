@@ -205,6 +205,10 @@ export default function SetupPage() {
       toast.error('Enter an allocation value');
       return;
     }
+    if (method === 'PERCENT' && Number(allocValue.replace(/[^\d.]/g, '')) > 100) {
+      toast.error('A percentage cannot be more than 100');
+      return;
+    }
     try {
       await createRule.mutateAsync({
         name: ruleName.trim(),

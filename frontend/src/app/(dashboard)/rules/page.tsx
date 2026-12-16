@@ -12,6 +12,8 @@ import { Select } from '@/components/ui/select';
 import { formatNaira, formatDate, bpsToPercent } from '@/lib/format';
 import { Plus, Edit2, Trash2, Pause, Play, Search, X, Wallet, Users } from 'lucide-react';
 import { Pagination } from '@/components/ui/pagination';
+import { AllocationValueInput } from '@/components/rules/allocation-value-input';
+import { toast } from 'sonner';
 import Link from 'next/link';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
@@ -51,6 +53,10 @@ export default function RulesPage() {
   const handleCreateRule = ruleForm.handleSubmit((data) => {
     const value = parseFloat(data.value);
     if (!value || !destId) return;
+    if (method === 'PERCENT' && value > 100) {
+      toast.error('A percentage cannot be more than 100');
+      return;
+    }
     createRule.mutate({
       name: data.name,
       priority: parseInt(data.priority),
@@ -373,10 +379,7 @@ export default function RulesPage() {
                     Percentage (%)
                   </button>
                 </div>
-                <Input
-                  placeholder={method === 'FIXED' ? 'e.g ₦30,000' : 'e.g 10'}
-                  {...ruleForm.register('value')}
-                />
+                <AllocationValueInput method={method} {...ruleForm.register('value')} />
               </div>
 
               {/* Submit */}

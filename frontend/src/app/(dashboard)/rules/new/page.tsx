@@ -8,6 +8,7 @@ import { useWallets } from '@/hooks/use-wallets';
 import { useBeneficiaries } from '@/hooks/use-beneficiaries';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Input } from '@/components/ui/input';
+import { AllocationValueInput } from '@/components/rules/allocation-value-input';
 import { Select } from '@/components/ui/select';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -20,6 +21,9 @@ const schema = z.object({
   priority: z.number().min(1).max(100),
   method: z.enum(['FIXED', 'PERCENT']),
   value: z.number().positive('Enter a valid amount'),
+}).refine((d) => d.method !== 'PERCENT' || d.value <= 100, {
+  message: 'A percentage cannot be more than 100',
+  path: ['value'],
 });
 
 function NewRuleContent() {
@@ -183,9 +187,8 @@ function NewRuleContent() {
                 Percentage (%)
               </button>
             </div>
-            <Input
-              placeholder={method === 'FIXED' ? 'e.g. ₦50,000' : 'e.g. 10'}
-              type="number"
+            <AllocationValueInput
+              method={method}
               error={errors.value?.message}
               {...register('value', { valueAsNumber: true })}
             />

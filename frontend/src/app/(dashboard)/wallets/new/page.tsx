@@ -14,7 +14,7 @@ import type { Wallet } from '@/types/api';
 const schema = z.object({
   name: z.string().min(1, 'Wallet name is required'),
   category: z.string().min(1, 'Category is required'),
-  targetKobo: z.number().optional(),
+  targetAmount: z.number().optional(),
 });
 
 // Typed against the generated contract, so the list cannot drift from the enum.
@@ -38,9 +38,15 @@ export default function NewWalletPage() {
   });
 
   const onSubmit = (data: z.infer<typeof schema>) => {
-    createWallet.mutate(data as any, {
-      onSuccess: () => router.push('/wallets'),
-    });
+    createWallet.mutate(
+      {
+        name: data.name,
+        category: data.category,
+        // The field is labelled in naira; the API stores kobo.
+        targetKobo: data.targetAmount ? Math.round(data.targetAmount * 100) : undefined,
+      } as never,
+      { onSuccess: () => router.push('/wallets') },
+    );
   };
 
   return (
@@ -71,7 +77,7 @@ export default function NewWalletPage() {
             label="Budget Target Amount (₦)"
             type="number"
             placeholder="e.g. ₦1,000,000"
-            {...register('targetKobo', { valueAsNumber: true })}
+            {...register('targetAmount', { valueAsNumber: true })}
           />
 
           <div className="flex gap-3 pt-2">

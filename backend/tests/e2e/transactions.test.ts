@@ -171,3 +171,68 @@ describe('the CSV statement', () => {
     expect(res.text).not.toContain('"=1+1"');
   });
 });
+
+describe('removing a recipient', () => {
+  it('refuses while a split rule still sends money there', async () => {
+    const { user, beneficiary } = await userWithHistory('Landlord');
+
+    const refused = await request(app)
+      .delete(`${API}/beneficiaries/${beneficiary.id}`)
+      .set(auth(user))
+      .expect(409);
+    expect(refused.body.message).toMatch(/split rule/i);
+
+    // The rule must still be there — it used to be deleted silently, which
+    // stopped the next salary paying someone with no trace of why.
+    const rules = await request(app).get(`${API}/rules`).set(auth(user)).expect(200);
+    expect(rules.body).toHaveLength(1);
+
+    const stillThere = await request(app).get(`${API}/beneficiaries`).set(auth(user)).expect(200);
+    expect(stillThere.body).toHaveLength(1);
+  });
+
+  it('removes it once its rules are gone, keeping the payout history', async () => {
+    const { user, beneficiary } = await userWithHistory('Landlord');
+
+    const rules = await request(app).get(`${API}/rules`).set(auth(user)).expect(200);
+    await request(app).delete(`${API}/rules/${rules.body[0].id}`).set(auth(user)).expect(204);
+
+    await request(app)
+      .delete(`${API}/beneficiaries/${beneficiary.id}`)
+      .set(auth(user))
+      .expect(204);
+
+    const remaining = await request(app).get(`${API}/beneficiaries`).set(auth(user)).expect(200);
+    expect(remaining.body).toHaveLength(0);
+
+    // The transfer that already went out is still on the statement.
+    const feed = await request(app).get(`${API}/transactions`).set(auth(user)).expect(200);
+    expect(feed.body.total).toBe(2);
+  });
+});
+
+describe('what the admin can see about a test salary', () => {
+  it('reports the pay-in status, not just that it was submitted', async () => {
+    const user = await createOnboardedUser();
+    const admin = await createAdmin();
+
+    await request(app)
+      .post(`${API}/admin/pay-ins`)
+      .set(auth(admin))
+      .set('Idempotency-Key', `pay-${Date.now()}-${Math.random()}`)
+      .send({ userId: user.id, amountKobo: 10_000_000 })
+      .expect(201);
+
+    const before = await request(app).get(`${API}/admin/users/${user.id}`).set(auth(admin)).expect(200);
+    expect(before.body.payIn.recent).toHaveLength(1);
+    expect(before.body.payIn.recent[0].status).toBe('REQUESTED');
+    expect(before.body.payIn.recent[0].note).toMatch(/waiting for the provider/i);
+
+    const { JobsRunner } = await import('../../src/jobs');
+    await new JobsRunner(getHarness().container).confirmTestPayIns(0);
+
+    const after = await request(app).get(`${API}/admin/users/${user.id}`).set(auth(admin)).expect(200);
+    expect(after.body.payIn.recent[0].status).toBe('CONFIRMED');
+    expect(after.body.payIn.recent[0].note).toMatch(/split has run/i);
+  });
+});
