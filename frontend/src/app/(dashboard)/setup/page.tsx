@@ -57,7 +57,7 @@ export default function SetupPage() {
 
   const updateProfile = useUpdateProfile();
   const { data: salaryAccount } = useSalaryAccount();
-  const provisionAccount = useProvisionAccount();
+  const provisionAccount = useProvisionAccount({ silent: true });
   const createWallet = useCreateWallet();
   const { data: banks } = useBanks();
   const resolve = useResolveBankAccount();
@@ -142,7 +142,11 @@ export default function SetupPage() {
       try {
         await provisionAccount.mutateAsync();
       } catch {
-        /* already provisioned or hook shows toast — continue anyway */
+        // Not fatal to setup: the rest of the wizard does not depend on it, so
+        // say what it means rather than failing the step with a red error.
+        toast.message('Your salary account is still being set up', {
+          description: 'You can finish the rest of setup — it will appear on your dashboard once ready.',
+        });
       }
     }
     setStep(1);

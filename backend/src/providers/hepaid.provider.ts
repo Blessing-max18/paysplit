@@ -45,8 +45,18 @@ type HePaidVirtualAccount = {
   id: string;
   reference: string;
   accountName: string;
+  customer?: { email?: string | null } | null;
   accounts: { bankCode: string; bankName: string; accountNumber: string; accountName: string }[];
 };
+
+// The list endpoint's envelope is not documented; accept the shapes it may use.
+function asVirtualAccountList(payload: unknown): HePaidVirtualAccount[] {
+  if (Array.isArray(payload)) return payload as HePaidVirtualAccount[];
+  const obj = payload as { items?: unknown; data?: unknown } | null;
+  if (Array.isArray(obj?.items)) return obj.items as HePaidVirtualAccount[];
+  if (Array.isArray(obj?.data)) return obj.data as HePaidVirtualAccount[];
+  return [];
+}
 
 function toVirtualAccount(res: HePaidVirtualAccount): VirtualAccount | null {
   const account = res.accounts?.[0];
@@ -60,10 +70,15 @@ function toVirtualAccount(res: HePaidVirtualAccount): VirtualAccount | null {
 }
 
 // HePaid has no single code for "you already made this": the answer depends on
-// whether it matched the idempotency key, the reference, or the resource.
+// whether it matched the idempotency key, the reference, or the resource, and the
+// per-customer cap arrives as a generic gateway_refused whose text is the only
+// thing identifying it. Match that text rather than the code, which is also used
+// for refusals that are not about an account already existing.
 function isAlreadyExists(message: string) {
-  return /idempotency_key_reused|duplicate_reference|reference_taken|already_exists|conflict|HTTP_409/i.test(
-    message,
+  return (
+    /idempotency_key_reused|duplicate_reference|reference_taken|already_exists|conflict|HTTP_409/i.test(
+      message,
+    ) || /cannot reserve more than|already (has|been) reserved/i.test(message)
   );
 }
 
@@ -145,7 +160,7 @@ export class HePaidProvider implements PaymentProvider {
       // user id, so it cannot be retried under a fresh one — adopt what is
       // already there rather than leaving the user stuck for good.
       if (err instanceof ProviderError && isAlreadyExists(err.message)) {
-        const existing = await this.findVirtualAccountByReference(input.reference);
+        const existing = await this.findVirtualAccountByReference(input.reference, input.email);
         if (existing) {
           logger.info(`Adopted existing HePaid virtual account for reference ${input.reference}`);
           return existing;
@@ -155,17 +170,44 @@ export class HePaidProvider implements PaymentProvider {
     }
   }
 
-  async findVirtualAccountByReference(reference: string): Promise<VirtualAccount | null> {
+  async findVirtualAccountByReference(
+    reference: string,
+    customerEmail?: string,
+  ): Promise<VirtualAccount | null> {
     try {
       const res = await this.request<HePaidVirtualAccount>(
         'GET',
         `/virtual-accounts/${encodeURIComponent(reference)}`,
       );
-      return toVirtualAccount(res);
+      const direct = toVirtualAccount(res);
+      if (direct) return direct;
+    } catch (err) {
+      if (!(err instanceof ProviderError && isNotFound(err.message))) throw err;
+    }
+
+    // That path may want HePaid's own id rather than our reference, and the
+    // gateway caps accounts per customer, so an account may exist under a
+    // reference we never recorded. Fall back to the list.
+    let payload: unknown;
+    try {
+      payload = await this.request<unknown>(
+        'GET',
+        `/virtual-accounts?reference=${encodeURIComponent(reference)}`,
+      );
     } catch (err) {
       if (err instanceof ProviderError && isNotFound(err.message)) return null;
       throw err;
     }
+
+    // Match only on an identifier that is certainly this user's. If the query
+    // filter is ignored the list is every account on the merchant, and handing
+    // back whichever came first would wire someone else's bank account to them.
+    const items = asVirtualAccountList(payload);
+    const email = customerEmail?.toLowerCase();
+    const match =
+      items.find((a) => a.reference === reference) ??
+      (email ? items.find((a) => a.customer?.email?.toLowerCase() === email) : undefined);
+    return match ? toVirtualAccount(match) : null;
   }
 
   async verifyPayIn(providerRef: string): Promise<VerifiedPayIn> {

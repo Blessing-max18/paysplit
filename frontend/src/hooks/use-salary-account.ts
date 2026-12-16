@@ -13,7 +13,10 @@ export function useSalaryAccount() {
   });
 }
 
-export function useProvisionAccount() {
+// `silent` is for callers that treat provisioning as best-effort and report the
+// outcome themselves — the setup wizard continues either way, so the hook's own
+// red error toast would overstate what went wrong.
+export function useProvisionAccount(options?: { silent?: boolean }) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async () => {
@@ -23,9 +26,10 @@ export function useProvisionAccount() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['salary-account'] });
       queryClient.invalidateQueries({ queryKey: ['dashboard'] });
-      toast.success('Salary account provisioned');
+      if (!options?.silent) toast.success('Salary account provisioned');
     },
     onError: (error: any) => {
+      if (options?.silent) return;
       toast.error(error.response?.data?.message || 'Failed to provision account');
     },
   });
