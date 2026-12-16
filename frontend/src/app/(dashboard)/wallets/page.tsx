@@ -8,12 +8,13 @@ import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
+import { MoneyInput } from '@/components/ui/money-input';
 import { Select } from '@/components/ui/select';
 import { formatNaira, formatDate, formatDateShort } from '@/lib/format';
 import { Plus, ChevronRight, Search, ArrowUpRight, ArrowDownLeft, ArrowRight, X } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
-import { useForm } from 'react-hook-form';
+import { useForm, Controller } from 'react-hook-form';
 import { useRouter } from 'next/navigation';
 
 const walletGradients = [
@@ -175,8 +176,13 @@ export default function WalletsPage() {
             <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
               {wallets.map((wallet, i) => {
                 const style = walletGradients[i % walletGradients.length];
-                const targetKobo = wallet.targetKobo || 150000000;
-                const percent = Math.min(100, Math.round((wallet.balanceKobo / targetKobo) * 100));
+                // No target used to fall back to ₦1,500,000, so every wallet
+                // without one displayed a goal nobody had set, and a progress
+                // percentage measured against it.
+                const targetKobo = wallet.targetKobo || 0;
+                const percent = targetKobo > 0
+                  ? Math.min(100, Math.round((wallet.balanceKobo / targetKobo) * 100))
+                  : 0;
                 return (
                   <div key={wallet.id} className={`${style.card} rounded-2xl p-5 border border-gray-100`}>
                     <div className="flex items-start justify-between mb-5">
@@ -199,8 +205,8 @@ export default function WalletsPage() {
                     </div>
                     <div className="mb-4">
                       <div className="flex justify-between text-xs text-gray-500 mb-2">
-                        <span>Target: {formatNaira(targetKobo)}</span>
-                        <span className="font-semibold text-gray-700">{percent}%</span>
+                        <span>{targetKobo > 0 ? `Target: ${formatNaira(targetKobo)}` : 'No target set'}</span>
+                        {targetKobo > 0 && <span className="font-semibold text-gray-700">{percent}%</span>}
                       </div>
                       <div className="h-2 bg-gray-200 rounded-full overflow-hidden relative">
                         <div className="h-full bg-gray-850 rounded-full relative" style={{ width: `${percent}%` }}>
@@ -377,11 +383,18 @@ export default function WalletsPage() {
               </div>
 
               <div className="grid grid-cols-2 gap-4">
-                <Input
-                  label="Budget Target Amount (₦)"
-                  placeholder="e.g ₦1,500,000"
-                  disabled={noTarget}
-                  {...walletForm.register('targetAmount')}
+                <Controller
+                  name="targetAmount"
+                  control={walletForm.control}
+                  render={({ field }) => (
+                    <MoneyInput
+                      label="Budget Target Amount (₦)"
+                      placeholder="e.g 1,500,000"
+                      disabled={noTarget}
+                      value={field.value ?? ''}
+                      onValueChange={field.onChange}
+                    />
+                  )}
                 />
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1.5">Accent Color</label>

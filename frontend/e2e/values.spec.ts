@@ -89,6 +89,20 @@ test('rules show their percentage rather than 0%', async ({ page }) => {
   expect(body).not.toMatch(/\b0%/);
 });
 
+test('the rules table shows what each rule actually allocated', async ({ page }) => {
+  await signIn(page, user);
+  await page.goto('/rules');
+  await page.waitForLoadState('networkidle');
+
+  // The seeded split moved 30% and 20% of ₦500,000 into wallets and ₦25,000 to
+  // a recipient. A percentage rule carries no amount of its own, so this column
+  // read ₦0.00 for both of them however much they had moved.
+  const row = (name: string) => page.locator('tbody tr').filter({ hasText: name });
+  await expect(row('30% to savings')).toContainText('₦150,000.00');
+  await expect(row('20% to rent')).toContainText('₦100,000.00');
+  await expect(row('Family upkeep')).toContainText('₦25,000.00');
+});
+
 test('a split is not shown as an unknown status', async ({ page }) => {
   await signIn(page, user);
   await page.goto('/splits');
@@ -254,4 +268,72 @@ test('the password date is the account’s own, and the form really changes it',
   await page.reload();
   await page.waitForLoadState('networkidle');
   await expect(page.getByText(/^Last changed /)).toBeVisible();
+});
+
+test('money fields group thousands as they are typed', async ({ page }) => {
+  await signIn(page, user);
+  await page.goto('/wallets/new');
+  await page.waitForLoadState('networkidle');
+
+  // Typing 1000000 and reading back 1000000 is how a wrong figure gets past
+  // someone. The field shows what the number is.
+  const target = page.getByLabel('Budget Target Amount (₦)');
+  await target.pressSequentially('1000000');
+  await expect(target).toHaveValue('1,000,000');
+
+  await page.goto('/rules/new');
+  await page.waitForLoadState('networkidle');
+
+  // A fixed amount is grouped; a percentage never is — nobody writes 3,0%.
+  const amount = page.getByLabel('Fixed amount in naira');
+  await amount.pressSequentially('250000');
+  await expect(amount).toHaveValue('250,000');
+
+  // Switching the unit clears the value: ₦250,000 is not 250,000%, and the
+  // number used to carry across the toggle.
+  await page.getByRole('button', { name: 'Percentage (%)' }).click();
+  const percent = page.getByLabel('Percentage of salary');
+  await expect(percent).toHaveValue('');
+
+  await percent.pressSequentially('30');
+  await expect(percent).toHaveValue('30');
+});
+
+test('a grouped amount is still saved as the number it shows', async ({ page }) => {
+  await signIn(page, user);
+  await page.goto('/wallets/new');
+  await page.waitForLoadState('networkidle');
+
+  await page.getByLabel('Wallet Name *').fill('Grouped Target');
+  await page.getByLabel('Select Category').selectOption('SAVINGS');
+  // Typed, not filled: fill() sets the value in one event, so the grouped
+  // string never comes back through the field. Typing is where a comma would
+  // reach the payload.
+  await page.getByLabel('Budget Target Amount (₦)').pressSequentially('2750000');
+  await page.getByRole('button', { name: 'Create Wallet' }).click();
+
+  await page.waitForURL(/\/wallets/);
+  await page.waitForLoadState('networkidle');
+
+  // parseFloat('2,750,000') is 2, so a comma reaching the payload would have
+  // stored a ₦2 target.
+  await expect(page.getByText('Target: ₦2,750,000.00')).toBeVisible();
+});
+
+test('a wallet with no target says so instead of inventing one', async ({ page }) => {
+  await signIn(page, user);
+  await page.goto('/wallets/new');
+  await page.waitForLoadState('networkidle');
+
+  await page.getByLabel('Wallet Name *').fill('No Target Here');
+  await page.getByLabel('Select Category').selectOption('OTHER');
+  await page.getByRole('button', { name: 'Create Wallet' }).click();
+
+  await page.waitForURL(/\/wallets/);
+  await page.waitForLoadState('networkidle');
+
+  // A wallet with no target used to show ₦1,500,000 — a hardcoded fallback —
+  // and a progress percentage measured against it.
+  await expect(page.getByText('No target set')).toBeVisible();
+  expect(await page.locator('body').innerText()).not.toContain('Target: ₦1,500,000.00');
 });

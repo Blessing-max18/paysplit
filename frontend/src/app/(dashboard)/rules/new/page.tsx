@@ -1,6 +1,6 @@
 'use client';
 
-import { useForm } from 'react-hook-form';
+import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useCreateRule } from '@/hooks/use-rules';
@@ -40,12 +40,21 @@ function NewRuleContent() {
   );
   const [destId, setDestId] = useState(preselectedWalletId || preselectedBeneficiaryId || '');
 
-  const { register, handleSubmit, watch, setValue, formState: { errors } } = useForm<z.infer<typeof schema>>({
+  const { register, handleSubmit, watch, setValue, control, formState: { errors } } = useForm<z.infer<typeof schema>>({
     resolver: zodResolver(schema),
     defaultValues: { priority: 10, method: 'FIXED' },
   });
 
   const method = watch('method');
+
+  /**
+   * ₦250,000 is not 250,000%. Carrying the old number across the toggle is how
+   * a fixed amount silently became a nonsense percentage.
+   */
+  const switchMethod = (next: 'FIXED' | 'PERCENT') => {
+    setValue('method', next);
+    setValue('value', undefined as unknown as number);
+  };
 
   const onSubmit = (data: z.infer<typeof schema>) => {
     createRule.mutate({
@@ -170,7 +179,7 @@ function NewRuleContent() {
             <div className="flex gap-1 bg-gray-100 rounded-lg p-1 w-fit mb-4">
               <button
                 type="button"
-                onClick={() => setValue('method', 'FIXED')}
+                onClick={() => switchMethod('FIXED')}
                 className={`px-4 py-2 text-sm font-medium rounded-md cursor-pointer transition-colors ${
                   method === 'FIXED' ? 'bg-white shadow-sm text-gray-850' : 'text-gray-500'
                 }`}
@@ -179,7 +188,7 @@ function NewRuleContent() {
               </button>
               <button
                 type="button"
-                onClick={() => setValue('method', 'PERCENT')}
+                onClick={() => switchMethod('PERCENT')}
                 className={`px-4 py-2 text-sm font-medium rounded-md cursor-pointer transition-colors ${
                   method === 'PERCENT' ? 'bg-white shadow-sm text-gray-850' : 'text-gray-500'
                 }`}
@@ -187,10 +196,17 @@ function NewRuleContent() {
                 Percentage (%)
               </button>
             </div>
-            <AllocationValueInput
-              method={method}
-              error={errors.value?.message}
-              {...register('value', { valueAsNumber: true })}
+            <Controller
+              name="value"
+              control={control}
+              render={({ field }) => (
+                <AllocationValueInput
+                  method={method}
+                  error={errors.value?.message}
+                  value={field.value === undefined || Number.isNaN(field.value) ? '' : String(field.value)}
+                  onValueChange={(raw) => field.onChange(raw === '' ? undefined : Number(raw))}
+                />
+              )}
             />
           </div>
 

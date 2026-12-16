@@ -53,7 +53,39 @@ export class RulesService {
       orderBy: [{ priority: 'asc' }, { createdAt: 'asc' }],
       include: withDestination,
     });
-    return rules.map(present);
+
+    const allocated = await this.allocatedThisMonth(rules.map((r) => r.id));
+    return rules.map((rule) => ({
+      ...present(rule),
+      allocatedThisMonthKobo: allocated.get(rule.id) ?? 0n,
+    }));
+  }
+
+  /**
+   * What each rule has actually moved since the start of this month.
+   *
+   * A rule's own `amountKobo` cannot answer this: a percentage rule has none,
+   * which is why percentage rules used to report ₦0 allocated however much
+   * they had moved. Only SUCCESS counts — a skipped or failed allocation moved
+   * nothing, whatever it asked for.
+   */
+  private async allocatedThisMonth(ruleIds: string[]) {
+    if (ruleIds.length === 0) return new Map<string, bigint>();
+
+    const now = new Date();
+    const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
+
+    const sums = await this.prisma.allocation.groupBy({
+      by: ['ruleId'],
+      where: { ruleId: { in: ruleIds }, status: 'SUCCESS', createdAt: { gte: monthStart } },
+      _sum: { amountKobo: true },
+    });
+
+    return new Map(
+      sums
+        .filter((row): row is typeof row & { ruleId: string } => row.ruleId !== null)
+        .map((row) => [row.ruleId, row._sum.amountKobo ?? 0n]),
+    );
   }
 
   async detail(userId: string, id: string) {

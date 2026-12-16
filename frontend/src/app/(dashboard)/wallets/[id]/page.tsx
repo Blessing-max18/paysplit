@@ -9,7 +9,7 @@ import { ArrowLeft, Edit2, ChevronRight, Search } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
 import { Modal } from '@/components/ui/modal';
-import { Input } from '@/components/ui/input';
+import { MoneyInput } from '@/components/ui/money-input';
 
 export default function WalletDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -203,12 +203,11 @@ export default function WalletDetailPage() {
       {/* Move to Salary Modal */}
       <Modal open={showMoveModal} onClose={() => setShowMoveModal(false)} title="Move to Salary Account">
         <div className="space-y-4">
-          <Input
+          <MoneyInput
             label="Amount (₦)"
-            type="number"
             placeholder="Enter amount"
             value={moveAmount}
-            onChange={(e) => setMoveAmount(e.target.value)}
+            onValueChange={setMoveAmount}
           />
           <div className="flex gap-3">
             <Button variant="outline" className="flex-1" onClick={() => setShowMoveModal(false)}>Cancel</Button>

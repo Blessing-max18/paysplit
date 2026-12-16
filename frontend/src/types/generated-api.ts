@@ -152,6 +152,7 @@ export interface BeneficiaryDetail {
 }
 
 export interface SplitRule {
+  allocatedThisMonthKobo: number;
   id: string;
   name: string;
   destinationType: string;
@@ -174,12 +175,12 @@ export interface SplitExecution {
   userId: string;
   status: "PENDING" | "FAILED" | "SUCCESSFUL" | "PARTIALLY_COMPLETED";
   completedAt: null | string;
+  availableKobo: number;
   salaryPaymentId: null | string;
   trigger: "ADMIN" | "AUTO" | "MANUAL";
   autoRunKey: null | string;
   idempotencyKey: null | string;
   baseKobo: number;
-  availableKobo: number;
   allocatedKobo: number;
   remainingKobo: number;
 }
@@ -201,7 +202,6 @@ export interface SplitExecutionDetail {
   status: "PENDING" | "SUCCESS" | "FAILED" | "SKIPPED_INSUFFICIENT_FUNDS" | "SKIPPED_ZERO_AMOUNT" | "SKIPPED_LIMIT";
   executionId: string;
   reason: null | string;
-  availableKobo: number;
   ruleId: null | string;
   ruleName: string;
   destinationType: "WALLET" | "BENEFICIARY";
@@ -209,18 +209,19 @@ export interface SplitExecutionDetail {
   destinationName: string;
   ruleValue: number;
   requestedKobo: number;
+  availableKobo: number;
 })[];
   id: string;
   createdAt: string;
   userId: string;
   status: "PENDING" | "FAILED" | "SUCCESSFUL" | "PARTIALLY_COMPLETED";
   completedAt: null | string;
+  availableKobo: number;
   salaryPaymentId: null | string;
   trigger: "ADMIN" | "AUTO" | "MANUAL";
   autoRunKey: null | string;
   idempotencyKey: null | string;
   baseKobo: number;
-  availableKobo: number;
   allocatedKobo: number;
   remainingKobo: number;
 }
@@ -410,7 +411,6 @@ export interface AdminUserDetail {
   status: "PENDING" | "SUCCESS" | "FAILED" | "SKIPPED_INSUFFICIENT_FUNDS" | "SKIPPED_ZERO_AMOUNT" | "SKIPPED_LIMIT";
   executionId: string;
   reason: null | string;
-  availableKobo: number;
   ruleId: null | string;
   ruleName: string;
   destinationType: "WALLET" | "BENEFICIARY";
@@ -418,18 +418,19 @@ export interface AdminUserDetail {
   destinationName: string;
   ruleValue: number;
   requestedKobo: number;
+  availableKobo: number;
 })[];
   id: string;
   createdAt: string;
   userId: string;
   status: "PENDING" | "FAILED" | "SUCCESSFUL" | "PARTIALLY_COMPLETED";
   completedAt: null | string;
+  availableKobo: number;
   salaryPaymentId: null | string;
   trigger: "ADMIN" | "AUTO" | "MANUAL";
   autoRunKey: null | string;
   idempotencyKey: null | string;
   baseKobo: number;
-  availableKobo: number;
   allocatedKobo: number;
   remainingKobo: number;
 })[];
@@ -510,6 +511,7 @@ export interface DashboardData {
   createdAt: string;
 })[];
   rules: ({
+  allocatedThisMonthKobo: number;
   id: string;
   name: string;
   destinationType: string;
@@ -544,12 +546,12 @@ export interface DashboardData {
   userId: string;
   status: "PENDING" | "FAILED" | "SUCCESSFUL" | "PARTIALLY_COMPLETED";
   completedAt: null | string;
+  availableKobo: number;
   salaryPaymentId: null | string;
   trigger: "ADMIN" | "AUTO" | "MANUAL";
   autoRunKey: null | string;
   idempotencyKey: null | string;
   baseKobo: number;
-  availableKobo: number;
   allocatedKobo: number;
   remainingKobo: number;
 })[];

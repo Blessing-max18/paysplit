@@ -16,7 +16,7 @@ import { AllocationValueInput } from '@/components/rules/allocation-value-input'
 import { toast } from 'sonner';
 import Link from 'next/link';
 import { useState } from 'react';
-import { useForm } from 'react-hook-form';
+import { useForm, Controller } from 'react-hook-form';
 
 export default function RulesPage() {
   const { data: rules, isLoading } = useRules();
@@ -38,11 +38,22 @@ export default function RulesPage() {
 
   const filtered = rules?.filter((r) => filter === 'all' || r.status === filter) || [];
 
+  const salaryKobo = dashboard?.salaryAccount?.availableBalanceKobo || dashboard?.latestSalary?.amountKobo || 0;
+
+  /**
+   * What this rule would take out of the salary shown above.
+   *
+   * A percentage rule carries no amount of its own, so reading `amountKobo`
+   * reported it as ₦0 and left it out of the bar entirely.
+   */
+  const plannedKobo = (rule: { method: string; amountKobo?: number | null; percentage?: number | null }) =>
+    rule.method === 'PERCENT'
+      ? Math.round((salaryKobo * (rule.percentage || 0)) / 100)
+      : rule.amountKobo || 0;
+
   const totalAllocated = rules
     ?.filter((r) => r.status === 'ACTIVE')
-    .reduce((sum, r) => sum + (r.amountKobo || 0), 0) || 0;
-
-  const salaryKobo = dashboard?.salaryAccount?.availableBalanceKobo || dashboard?.latestSalary?.amountKobo || 0;
+    .reduce((sum, r) => sum + plannedKobo(r), 0) || 0;
   const remaining = salaryKobo - totalAllocated;
   const percentAllocated = salaryKobo > 0 ? Math.round((totalAllocated / salaryKobo) * 100) : 0;
 
@@ -77,10 +88,10 @@ export default function RulesPage() {
 
   // Allocation bar segments
   const ruleSegments = (rules || [])
-    .filter(r => r.status === 'ACTIVE' && (r.amountKobo || 0) > 0)
+    .filter(r => r.status === 'ACTIVE' && plannedKobo(r) > 0)
     .map(r => ({
       name: (r.destination as any)?.name || r.name,
-      pct: salaryKobo > 0 ? ((r.amountKobo || 0) / salaryKobo) * 100 : 0,
+      pct: salaryKobo > 0 ? (plannedKobo(r) / salaryKobo) * 100 : 0,
     }));
 
   const segmentColors = ['bg-blue-500', 'bg-green-500', 'bg-amber-500', 'bg-purple-500', 'bg-red-400', 'bg-cyan-500'];
@@ -210,7 +221,7 @@ export default function RulesPage() {
                     </td>
                     <td className="px-4 py-3.5 text-gray-500 text-xs">{formatDate(rule.createdAt)}</td>
                     <td className="px-4 py-3.5 text-right font-medium text-gray-850 font-mono">
-                      {formatNaira(rule.amountKobo || 0)}
+                      {formatNaira(rule.allocatedThisMonthKobo || 0)}
                     </td>
                     <td className="px-4 py-3.5">
                       <div className="flex items-center justify-center gap-1">
@@ -358,7 +369,7 @@ export default function RulesPage() {
                 <div className="flex gap-0 mb-3">
                   <button
                     type="button"
-                    onClick={() => setMethod('FIXED')}
+                    onClick={() => { setMethod('FIXED'); ruleForm.setValue('value', ''); }}
                     className={`px-4 py-2 text-sm font-medium cursor-pointer transition-colors rounded-l-lg border ${
                       method === 'FIXED'
                         ? 'bg-gray-850 text-white border-gray-850'
@@ -369,7 +380,7 @@ export default function RulesPage() {
                   </button>
                   <button
                     type="button"
-                    onClick={() => setMethod('PERCENT')}
+                    onClick={() => { setMethod('PERCENT'); ruleForm.setValue('value', ''); }}
                     className={`px-4 py-2 text-sm font-medium cursor-pointer transition-colors rounded-r-lg border border-l-0 ${
                       method === 'PERCENT'
                         ? 'bg-gray-850 text-white border-gray-850'
@@ -379,7 +390,18 @@ export default function RulesPage() {
                     Percentage (%)
                   </button>
                 </div>
-                <AllocationValueInput method={method} {...ruleForm.register('value')} />
+                <Controller
+                  name="value"
+                  control={ruleForm.control}
+                  defaultValue=""
+                  render={({ field }) => (
+                    <AllocationValueInput
+                      method={method}
+                      value={field.value ?? ''}
+                      onValueChange={field.onChange}
+                    />
+                  )}
+                />
               </div>
 
               {/* Submit */}

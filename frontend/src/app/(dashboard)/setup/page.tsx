@@ -14,6 +14,8 @@ import {
 } from '@/hooks/use-beneficiaries';
 import { useCreateRule } from '@/hooks/use-rules';
 import { Input } from '@/components/ui/input';
+import { MoneyInput } from '@/components/ui/money-input';
+import { AllocationValueInput } from '@/components/rules/allocation-value-input';
 import { Select } from '@/components/ui/select';
 import { toast } from 'sonner';
 import { Briefcase, PiggyBank, Users, RefreshCw, Check, Wallet, Users2, X } from 'lucide-react';
@@ -315,11 +317,11 @@ export default function SetupPage() {
                   onChange={(e) => setEmployer(e.target.value)}
                 />
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <Input
+                  <MoneyInput
                     label="Monthly Salary Amount"
-                    placeholder="₦850,000"
+                    placeholder="850,000"
                     value={monthlySalary}
-                    onChange={(e) => setMonthlySalary(e.target.value)}
+                    onValueChange={setMonthlySalary}
                   />
                   <Select
                     label="Expected Payday Day of Month"
@@ -581,7 +583,7 @@ export default function SetupPage() {
                     ] as const).map((m) => (
                       <button
                         key={m.key}
-                        onClick={() => setMethod(m.key)}
+                        onClick={() => { setMethod(m.key); setAllocValue(''); }}
                         className={`px-3.5 py-1.5 rounded-md text-xs font-medium transition-colors cursor-pointer ${
                           method === m.key ? 'bg-white text-gray-850 shadow-sm' : 'text-gray-500'
                         }`}
@@ -590,10 +592,10 @@ export default function SetupPage() {
                       </button>
                     ))}
                   </div>
-                  <Input
-                    placeholder={method === 'FIXED' ? 'e.g ₦30,000' : 'e.g 20'}
+                  <AllocationValueInput
+                    method={method}
                     value={allocValue}
-                    onChange={(e) => setAllocValue(e.target.value)}
+                    onValueChange={setAllocValue}
                   />
                 </div>
               </div>

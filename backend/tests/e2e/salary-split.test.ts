@@ -200,6 +200,46 @@ describe('salary split', () => {
     expect(await salaryBalance(admin, user)).toBe(7_000_000);
   });
 
+  it('reports what each rule actually allocated this month', async () => {
+    const admin = await createAdmin();
+    const user = await createOnboardedUser();
+    const savings = await createWallet(user, 'Savings');
+    const rent = await createWallet(user, 'Rent');
+
+    await createActiveRule(user, {
+      name: 'thirty percent', destinationType: 'WALLET', destinationId: savings.id,
+      method: 'PERCENT', percentage: 30, priority: 1,
+    });
+    await createActiveRule(user, {
+      name: 'fixed rent', destinationType: 'WALLET', destinationId: rent.id,
+      method: 'FIXED', amountKobo: 2_500_000, priority: 2,
+    });
+
+    await sendSalary(admin, user, 10_000_000);
+
+    const rules = await request(app).get(`${API}/rules`).set(auth(user)).expect(200);
+    const byName = Object.fromEntries(
+      rules.body.map((r: any) => [r.name, Number(r.allocatedThisMonthKobo)]),
+    );
+
+    // The percentage rule is the point: it carries no amountKobo of its own, so
+    // the page used to report ₦0 allocated however much it had moved.
+    expect(byName['thirty percent']).toBe(3_000_000);
+    expect(byName['fixed rent']).toBe(2_500_000);
+  });
+
+  it('counts nothing for a rule that has never run', async () => {
+    const user = await createOnboardedUser();
+    const wallet = await createWallet(user, 'Untouched');
+    await createActiveRule(user, {
+      name: 'never ran', destinationType: 'WALLET', destinationId: wallet.id,
+      method: 'PERCENT', percentage: 10, priority: 1,
+    });
+
+    const rules = await request(app).get(`${API}/rules`).set(auth(user)).expect(200);
+    expect(Number(rules.body[0].allocatedThisMonthKobo)).toBe(0);
+  });
+
   it('leaves the money alone when the user has no active rules', async () => {
     const admin = await createAdmin();
     const user = await createOnboardedUser();

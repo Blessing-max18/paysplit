@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useAdminCreatePayIn } from '@/hooks/use-admin';
 import { formatNaira } from '@/lib/format';
+import { groupThousands, sanitizeAmount } from '@/lib/money-input';
 import { Send, CheckCircle2, AlertTriangle } from 'lucide-react';
 
 type PayInRecord = {
@@ -98,9 +99,9 @@ export function SendTestSalary({ userId, payIn }: { userId: string; payIn?: Elig
                 id="test-salary-amount"
                 type="text"
                 inputMode="decimal"
-                value={amount}
-                onChange={(e) => setAmount(e.target.value)}
-                placeholder="500000"
+                value={groupThousands(amount)}
+                onChange={(e) => setAmount(sanitizeAmount(e.target.value))}
+                placeholder="500,000"
                 className="w-full h-11 px-3.5 rounded-lg border border-gray-200 text-sm font-mono bg-white hover:border-gray-300 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 outline-none transition-all"
               />
             </div>

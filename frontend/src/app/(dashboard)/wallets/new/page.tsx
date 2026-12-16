@@ -1,11 +1,12 @@
 'use client';
 
-import { useForm } from 'react-hook-form';
+import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useCreateWallet } from '@/hooks/use-wallets';
 import { useRouter } from 'next/navigation';
 import { Input } from '@/components/ui/input';
+import { MoneyInput } from '@/components/ui/money-input';
 import { Select } from '@/components/ui/select';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -33,7 +34,7 @@ export default function NewWalletPage() {
   const router = useRouter();
   const createWallet = useCreateWallet();
 
-  const { register, handleSubmit, formState: { errors } } = useForm<z.infer<typeof schema>>({
+  const { register, handleSubmit, control, formState: { errors } } = useForm<z.infer<typeof schema>>({
     resolver: zodResolver(schema),
   });
 
@@ -73,11 +74,17 @@ export default function NewWalletPage() {
             {...register('category')}
           />
 
-          <Input
-            label="Budget Target Amount (₦)"
-            type="number"
-            placeholder="e.g. ₦1,000,000"
-            {...register('targetAmount', { valueAsNumber: true })}
+          <Controller
+            name="targetAmount"
+            control={control}
+            render={({ field }) => (
+              <MoneyInput
+                label="Budget Target Amount (₦)"
+                placeholder="e.g. 1,000,000"
+                value={field.value === undefined || Number.isNaN(field.value) ? '' : String(field.value)}
+                onValueChange={(raw) => field.onChange(raw === '' ? undefined : Number(raw))}
+              />
+            )}
           />
 
           <div className="flex gap-3 pt-2">
