@@ -6,7 +6,8 @@ import { useSalaryAccount } from '@/hooks/use-salary-account';
 import { useRules } from '@/hooks/use-rules';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
-import { useState } from 'react';
+import { EmailNotifications } from '@/components/settings/email-notifications';
+import { ChangePassword } from '@/components/settings/change-password';
 import { Copy, ChevronRight } from 'lucide-react';
 import Link from 'next/link';
 import { toast } from 'sonner';
@@ -17,7 +18,6 @@ export default function SettingsPage() {
   const { data: wallets } = useWallets();
   const { data: salaryAccount } = useSalaryAccount();
   const { data: rules } = useRules();
-  const [notifTab, setNotifTab] = useState<'push' | 'sms' | 'email'>('push');
 
   const kycApproved = user?.kycStatus === 'APPROVED';
   const setupComplete = !!salaryAccount && (rules?.length ?? 0) > 0;
@@ -233,55 +233,13 @@ export default function SettingsPage() {
 
           {/* Notifications */}
           <Card>
-            <h3 className="text-base font-semibold text-gray-850 mb-4">Notifications</h3>
-            <div className="flex gap-1 mb-5">
-              {([['push', 'Push Notifications'], ['sms', 'SMS Alerts'], ['email', 'Email Notifications']] as const).map(([key, label]) => (
-                <button
-                  key={key}
-                  onClick={() => setNotifTab(key as typeof notifTab)}
-                  className={`px-4 py-2 text-sm font-medium cursor-pointer transition-colors ${
-                    notifTab === key
-                      ? 'text-primary-500 border-b-2 border-primary-500'
-                      : 'text-gray-500 hover:text-gray-700'
-                  }`}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-            <div className="space-y-1">
-              {[
-                'Lorem Ipsum is simply dummy text of the printing',
-                'Lorem Ipsum is simply dummy text of the printing',
-                'Lorem Ipsum is simply dummy text of the printing',
-                'Lorem Ipsum is simply dummy text of the printing',
-              ].map((text, i) => (
-                <div key={i} className="flex items-center justify-between py-3">
-                  <p className="text-sm text-gray-600">{text}</p>
-                  <label className="relative inline-flex items-center cursor-pointer">
-                    <input type="checkbox" defaultChecked={i < 3} className="sr-only peer" />
-                    <div className="w-10 h-[22px] bg-gray-200 rounded-full peer peer-checked:bg-primary-400 after:content-[''] after:absolute after:top-[3px] after:left-[3px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:after:translate-x-[18px] after:shadow-sm" />
-                  </label>
-                </div>
-              ))}
-            </div>
+            <EmailNotifications prefs={user?.emailNotifications} />
           </Card>
 
           {/* Security */}
           <Card>
             <h3 className="text-base font-semibold text-gray-850 mb-4">Security</h3>
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm font-medium text-gray-850">Password</p>
-                <p className="text-xs text-gray-400">Last updated 24.04.2024</p>
-              </div>
-              <button
-                onClick={() => toast.info('Password change dialog coming soon')}
-                className="px-4 py-2 rounded-lg border border-gray-200 text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors cursor-pointer"
-              >
-                Change password
-              </button>
-            </div>
+            <ChangePassword changedAt={user?.passwordChangedAt} />
           </Card>
         </div>
       </div>

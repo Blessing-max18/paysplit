@@ -13,11 +13,30 @@ export type NotifyInput = {
   email?: boolean;
 };
 
+/**
+ * Which switch, if any, governs emailing a notification type.
+ *
+ * Anything not listed is account or security mail — a welcome, a verification
+ * result, a new sign-in — and is always sent. An alert about someone getting
+ * into your account is worthless if it can be turned off.
+ */
+const EMAIL_SWITCH: Record<string, 'notifySalaryEmail' | 'notifySplitEmail' | 'notifyTransferEmail'> = {
+  'salary.received': 'notifySalaryEmail',
+  'salary_account.ready': 'notifySalaryEmail',
+  'salary.reminder': 'notifySalaryEmail',
+  'split.finished': 'notifySplitEmail',
+  'transfer.successful': 'notifyTransferEmail',
+  'transfer.failed': 'notifyTransferEmail',
+};
+
 function escapeHtml(s: string) {
   return s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 }
 
 export class NotificationsService {
+  /** Emails handed to the provider but not yet settled. See `drainEmails`. */
+  private readonly inFlight = new Set<Promise<void>>();
+
   constructor(
     private readonly prisma: PrismaClient,
     private readonly email: EmailProvider,
@@ -43,12 +62,31 @@ export class NotificationsService {
 
     if (input.email === false) return;
 
-    this.sendEmailAsync(input).catch(() => {});
+    const sending = this.sendEmailAsync(input).catch(() => {});
+    this.inFlight.add(sending);
+    void sending.finally(() => this.inFlight.delete(sending));
+  }
+
+  /**
+   * Resolves once every email already started has settled.
+   *
+   * Nothing in the request path waits for this — mail must never hold up a
+   * response. It exists so a test can assert that an email was *not* sent,
+   * which otherwise can only be guessed at by sleeping.
+   */
+  async drainEmails() {
+    while (this.inFlight.size > 0) {
+      await Promise.all([...this.inFlight]);
+    }
   }
 
   private async sendEmailAsync(input: NotifyInput) {
     const user = await this.prisma.user.findUnique({ where: { id: input.userId } });
     if (!user) return;
+
+    // The in-app notification is always recorded; only the email is optional.
+    const field = EMAIL_SWITCH[input.type];
+    if (field && !user[field]) return;
 
     try {
       await this.email.send({

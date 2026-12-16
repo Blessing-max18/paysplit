@@ -47,6 +47,11 @@ const updateProfileSchema = z.object({
   phone: z.string().max(20).optional(),
   country: z.string().max(5).optional(),
   salaryDay: z.number().int().min(1).max(31).optional(),
+  emailNotifications: z.object({
+    salary: z.boolean().optional(),
+    splits: z.boolean().optional(),
+    transfers: z.boolean().optional(),
+  }).optional(),
 });
 
 const verifyCodeSchema = z.object({ code: z.string().length(6) });

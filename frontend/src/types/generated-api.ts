@@ -21,6 +21,12 @@ export interface User {
   kycStatus: "NOT_STARTED" | "IN_PROGRESS" | "PENDING_REVIEW" | "ACTION_REQUIRED" | "APPROVED" | "REJECTED" | "REVERIFICATION_REQUIRED";
   role: "USER" | "ADMIN";
   createdAt: string;
+  passwordChangedAt: null | string;
+  emailNotifications: {
+  salary: boolean;
+  splits: boolean;
+  transfers: boolean;
+};
 }
 
 export interface SalaryAccount {
@@ -295,6 +301,15 @@ export interface AdminUserDetail {
   priority: number;
   status: "DRAFT" | "ACTIVE" | "PAUSED";
 })[];
+  recent: ({
+  id: string;
+  status: "FAILED" | "REQUESTED" | "CONFIRMED";
+  amountKobo: number;
+  reason: null | string;
+  note: null | string;
+  createdAt: string;
+  confirmedAt: null | string;
+})[];
   eligible: boolean;
   reason: string;
 } | {
@@ -311,6 +326,15 @@ export interface AdminUserDetail {
   percentBps: null | number;
   priority: number;
   status: "DRAFT" | "ACTIVE" | "PAUSED";
+})[];
+  recent: ({
+  id: string;
+  status: "FAILED" | "REQUESTED" | "CONFIRMED";
+  amountKobo: number;
+  reason: null | string;
+  note: null | string;
+  createdAt: string;
+  confirmedAt: null | string;
 })[];
   eligible: boolean;
   reason: null;
@@ -424,6 +448,12 @@ export interface DashboardData {
   kycStatus: "NOT_STARTED" | "IN_PROGRESS" | "PENDING_REVIEW" | "ACTION_REQUIRED" | "APPROVED" | "REJECTED" | "REVERIFICATION_REQUIRED";
   role: "USER" | "ADMIN";
   createdAt: string;
+  passwordChangedAt: null | string;
+  emailNotifications: {
+  salary: boolean;
+  splits: boolean;
+  transfers: boolean;
+};
 };
   salaryAccount: null | {
   availableBalanceKobo: number;

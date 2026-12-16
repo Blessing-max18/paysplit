@@ -109,14 +109,17 @@ export function useUpdateProfile() {
       phone?: string;
       country?: string;
       salaryDay?: number;
+      emailNotifications?: { salary?: boolean; splits?: boolean; transfers?: boolean };
     }) => {
       const res = await api.patch('/auth/me', data);
-      return res.data;
+      return { data: res.data, sent: data };
     },
-    onSuccess: (data) => {
+    onSuccess: ({ data, sent }) => {
       useAuthStore.getState().setUser(data);
       queryClient.invalidateQueries({ queryKey: ['user', 'me'] });
-      toast.success('Profile updated');
+      // Saying "profile updated" after flipping an email switch is confusing.
+      const onlyPrefs = Object.keys(sent).length === 1 && 'emailNotifications' in sent;
+      toast.success(onlyPrefs ? 'Notification preferences saved' : 'Profile updated');
     },
     onError: (error: any) => {
       toast.error(error.response?.data?.message || 'Failed to update profile');

@@ -1,6 +1,6 @@
 import { readFileSync } from 'fs';
 import { test, expect } from '@playwright/test';
-import { seedFullAccount, signIn, SeededUser } from './support/seed';
+import { seedFullAccount, seedVerifiedUser, signIn, SeededUser } from './support/seed';
 
 /**
  * Checks the figures on the page, not just that it rendered.
@@ -185,4 +185,73 @@ test('every category the recipient form offers is one the API accepts', async ({
 
   const accepted = ['FAMILY', 'PERSONAL', 'RENT', 'UTILITIES', 'EDUCATION', 'BILLS', 'OTHER'];
   expect(options.sort()).toEqual(accepted.sort());
+});
+
+test('the settings page shows real preferences, not placeholder text', async ({ page }) => {
+  await signIn(page, user);
+  await page.goto('/settings');
+  await page.waitForLoadState('networkidle');
+
+  // The Notifications card used to be four "Lorem Ipsum" rows over toggles
+  // wired to nothing, under tabs for push and SMS the app does not have.
+  const body = await page.locator('body').innerText();
+  expect(body).not.toContain('Lorem Ipsum');
+  expect(body).not.toContain('SMS Alerts');
+  expect(body).not.toContain('Push Notifications');
+
+  await expect(page.getByLabel('Salary arrivals')).toBeChecked();
+  await expect(page.getByLabel('Split results')).toBeChecked();
+  await expect(page.getByLabel('Payouts to recipients')).toBeChecked();
+});
+
+test('turning an email preference off is saved', async ({ page }) => {
+  await signIn(page, user);
+  await page.goto('/settings');
+  await page.waitForLoadState('networkidle');
+
+  // The checkbox itself is screen-reader-only behind the drawn switch, so the
+  // click goes to the label that wraps both, exactly as a person's would.
+  const switchFor = (name: string) =>
+    page.locator('label').filter({ has: page.getByLabel(name) });
+
+  await switchFor('Split results').click();
+  await expect(page.getByText('Notification preferences saved')).toBeVisible();
+
+  // The real check: it survives a reload, so the server kept it.
+  await page.reload();
+  await page.waitForLoadState('networkidle');
+  await expect(page.getByLabel('Split results')).not.toBeChecked();
+  await expect(page.getByLabel('Salary arrivals')).toBeChecked();
+
+  // Put it back: the other tests here share this account.
+  await switchFor('Split results').click();
+  await expect(page.getByLabel('Split results')).toBeChecked();
+});
+
+test('the password date is the account’s own, and the form really changes it', async ({
+  page,
+  request,
+}) => {
+  // Its own account: changing a password is not something to do to the user
+  // every other test in this file signs in as.
+  const fresh = await seedVerifiedUser(request, 'password');
+  await signIn(page, fresh);
+  await page.goto('/settings');
+  await page.waitForLoadState('networkidle');
+
+  // It used to read "Last updated 24.04.2024" on every account, forever.
+  await expect(page.getByText('Never changed since you signed up')).toBeVisible();
+  expect(await page.locator('body').innerText()).not.toContain('24.04.2024');
+
+  await page.getByRole('button', { name: 'Change password' }).click();
+  await page.getByLabel('Current password').fill(fresh.password);
+  await page.getByLabel('New password', { exact: true }).fill('ChangedPassword123!');
+  await page.getByLabel('Confirm new password').fill('ChangedPassword123!');
+  await page.getByRole('button', { name: 'Update password' }).click();
+
+  await expect(page.getByText(/Password changed/)).toBeVisible();
+
+  await page.reload();
+  await page.waitForLoadState('networkidle');
+  await expect(page.getByText(/^Last changed /)).toBeVisible();
 });

@@ -209,7 +209,10 @@ export class AuthService {
   async resetPassword(dto: { token: string; password: string; confirmPassword: string }, ip?: string) {
     if (dto.password !== dto.confirmPassword) throw new BadRequestError('Passwords do not match');
     const record = await this.useToken(dto.token, 'PASSWORD_RESET');
-    await this.prisma.user.update({ where: { id: record.userId }, data: { passwordHash: await argon2.hash(dto.password, ARGON2_OPTS) } });
+    await this.prisma.user.update({
+      where: { id: record.userId },
+      data: { passwordHash: await argon2.hash(dto.password, ARGON2_OPTS), passwordChangedAt: new Date() },
+    });
     await this.revokeAllRefreshTokens(record.userId);
     await this.audit.log({ action: 'auth.password_reset', actorId: record.userId, ip });
     return { message: 'Password updated. Please log in again.' };
@@ -218,7 +221,10 @@ export class AuthService {
   async changePassword(userId: string, current: string, next: string) {
     const user = await this.prisma.user.findUniqueOrThrow({ where: { id: userId } });
     if (!(await argon2.verify(user.passwordHash, current))) throw new BadRequestError('Current password is incorrect');
-    await this.prisma.user.update({ where: { id: userId }, data: { passwordHash: await argon2.hash(next, ARGON2_OPTS) } });
+    await this.prisma.user.update({
+      where: { id: userId },
+      data: { passwordHash: await argon2.hash(next, ARGON2_OPTS), passwordChangedAt: new Date() },
+    });
     await this.revokeAllRefreshTokens(userId);
     await this.audit.log({ action: 'auth.password_changed', actorId: userId });
     return { message: 'Password changed. Please log in again on your other devices.' };
@@ -230,15 +236,28 @@ export class AuthService {
       phone: user.phone, country: user.country, salaryDay: user.salaryDay,
       emailVerified: !!user.emailVerifiedAt, kycStatus: user.kycStatus, role: user.role,
       createdAt: user.createdAt,
+      // Null means never changed since signup, which the page says in words.
+      passwordChangedAt: user.passwordChangedAt,
+      emailNotifications: {
+        salary: user.notifySalaryEmail,
+        splits: user.notifySplitEmail,
+        transfers: user.notifyTransferEmail,
+      },
     };
   }
 
-  async updateProfile(userId: string, dto: { firstName?: string; lastName?: string; phone?: string; country?: string; salaryDay?: number }) {
+  async updateProfile(userId: string, dto: {
+    firstName?: string; lastName?: string; phone?: string; country?: string; salaryDay?: number;
+    emailNotifications?: { salary?: boolean; splits?: boolean; transfers?: boolean };
+  }) {
     const user = await this.prisma.user.update({
       where: { id: userId },
       data: {
         firstName: dto.firstName?.trim(), lastName: dto.lastName?.trim(),
         phone: dto.phone?.trim(), country: dto.country, salaryDay: dto.salaryDay,
+        notifySalaryEmail: dto.emailNotifications?.salary,
+        notifySplitEmail: dto.emailNotifications?.splits,
+        notifyTransferEmail: dto.emailNotifications?.transfers,
       },
     });
     await this.audit.log({ action: 'user.profile_updated', actorId: userId, entityType: 'User', entityId: userId });

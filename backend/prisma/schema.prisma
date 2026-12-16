@@ -25,19 +25,28 @@ enum KycStatus {
 }
 
 model User {
-  id              String    @id @default(uuid())
-  email           String    @unique
-  passwordHash    String
-  firstName       String
-  lastName        String
-  role            Role      @default(USER)
-  emailVerifiedAt DateTime?
-  country         String?
-  phone           String?
-  salaryDay       Int?
-  kycStatus       KycStatus @default(NOT_STARTED)
-  createdAt       DateTime  @default(now())
-  updatedAt       DateTime  @updatedAt
+  id                String    @id @default(uuid())
+  email             String    @unique
+  passwordHash      String
+  firstName         String
+  lastName          String
+  role              Role      @default(USER)
+  emailVerifiedAt   DateTime?
+  country           String?
+  phone             String?
+  salaryDay         Int?
+  kycStatus         KycStatus @default(NOT_STARTED)
+  // Null until they first change it, which is what "never changed" means.
+  passwordChangedAt DateTime?
+
+  // Which emails they want. Account and security mail is always sent, so it
+  // has no switch: a sign-in alert nobody can turn off is the point of it.
+  notifySalaryEmail   Boolean @default(true)
+  notifySplitEmail    Boolean @default(true)
+  notifyTransferEmail Boolean @default(true)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   tokens         AuthToken[]
   kycChecks      KycCheck[]
