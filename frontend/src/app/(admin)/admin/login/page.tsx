@@ -84,9 +84,12 @@ export default function AdminLoginPage() {
             />
 
             <div>
-              <label className="block text-[13px] font-medium text-gray-700 mb-1.5">Password</label>
+              <label htmlFor="admin-password" className="block text-[13px] font-medium text-gray-700 mb-1.5">
+                Password
+              </label>
               <div className="relative">
                 <input
+                  id="admin-password"
                   type={showPassword ? 'text' : 'password'}
                   placeholder="••••••"
                   value={password}

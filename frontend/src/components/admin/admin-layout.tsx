@@ -4,6 +4,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Search, Bell } from 'lucide-react';
+import { useAuthStore } from '@/stores/auth-store';
 
 const navItems = [
   { label: 'Overview', href: '/admin/overview' },
@@ -13,6 +14,7 @@ const navItems = [
 
 export function AdminLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
+  const { user } = useAuthStore();
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -53,9 +55,9 @@ export function AdminLayout({ children }: { children: React.ReactNode }) {
             </button>
             <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-gradient-to-r from-amber-100 to-orange-100">
               <div className="w-7 h-7 rounded-full bg-gradient-to-br from-amber-300 to-orange-400 flex items-center justify-center text-xs font-bold text-white">
-                M
+                {(user?.firstName?.[0] || 'A').toUpperCase()}
               </div>
-              <span className="text-sm font-medium text-gray-850">Marcus</span>
+              <span className="text-sm font-medium text-gray-850">{user?.firstName || 'Admin'}</span>
             </div>
           </div>
         </div>

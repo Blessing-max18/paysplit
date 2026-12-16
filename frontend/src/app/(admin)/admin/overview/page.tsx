@@ -176,9 +176,6 @@ export default function AdminOverviewPage() {
             </div>
             <div className="flex items-center justify-between px-5 py-3 border-t border-gray-100">
               <span className="text-xs text-gray-400">Showing {recentPayments.length} recent payments</span>
-              <Link href="/admin/payments" className="text-xs text-primary-500 hover:text-primary-600 flex items-center gap-1">
-                View Full Ledger <ChevronRight className="w-3 h-3" />
-              </Link>
             </div>
           </Card>
         </div>

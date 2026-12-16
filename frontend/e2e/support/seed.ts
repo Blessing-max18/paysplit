@@ -77,20 +77,42 @@ export async function seedFullAccount(api: APIRequestContext): Promise<SeededUse
   // Pay a salary in through the admin route, then run the confirmation job so
   // the split has actually happened by the time the pages are loaded.
   const me = await (await api.get(`${API}/auth/me`, { headers: { Authorization: `Bearer ${token}` } })).json();
-  const adminEmail = `pw.admin.${Date.now()}@example.test`;
-  await post(api, '/auth/signup', {
-    firstName: 'Admin', lastName: 'User', email: adminEmail,
-    password: PASSWORD, confirmPassword: PASSWORD,
-  });
-  const adminCode = await (await api.get(`${API_URL}/test/verification-code?email=${encodeURIComponent(adminEmail)}`)).json();
-  await post(api, '/auth/verify-email', { code: adminCode.code });
-  await api.post(`${API_URL}/test/make-admin?email=${encodeURIComponent(adminEmail)}`);
-  const adminSession = await post(api, '/auth/login', { email: adminEmail, password: PASSWORD });
+  const admin = await seedAdmin(api);
 
-  await post(api, '/admin/pay-ins', { userId: me.id, amountKobo: 50_000_000 }, adminSession.accessToken);
-  await api.post(`${API_URL}/test/run-payin-job`);
+  await post(api, '/admin/pay-ins', { userId: me.id, amountKobo: 50_000_000 }, admin.accessToken);
+  await runPayInJob(api);
 
   return { email, password: PASSWORD, id: me.id, accessToken: token, refreshToken: session.refreshToken };
+}
+
+/** A verified user with the ADMIN role, for the admin section. */
+export async function seedAdmin(api: APIRequestContext): Promise<SeededUser> {
+  const email = `pw.admin.${Date.now()}.${Math.floor(Math.random() * 1e6)}@example.test`;
+  await post(api, '/auth/signup', {
+    firstName: 'Admin', lastName: 'User', email,
+    password: PASSWORD, confirmPassword: PASSWORD,
+  });
+  const { code } = await (
+    await api.get(`${API_URL}/test/verification-code?email=${encodeURIComponent(email)}`)
+  ).json();
+  await post(api, '/auth/verify-email', { code });
+  await api.post(`${API_URL}/test/make-admin?email=${encodeURIComponent(email)}`);
+
+  // Log in again so the token carries the role it was just given.
+  const session = await post(api, '/auth/login', { email, password: PASSWORD });
+  const me = await (
+    await api.get(`${API}/auth/me`, { headers: { Authorization: `Bearer ${session.accessToken}` } })
+  ).json();
+
+  return {
+    email, password: PASSWORD, id: me.id,
+    accessToken: session.accessToken, refreshToken: session.refreshToken,
+  };
+}
+
+/** Runs the job that confirms a test pay-in, instead of waiting for the cron. */
+export async function runPayInJob(api: APIRequestContext) {
+  await api.post(`${API_URL}/test/run-payin-job`);
 }
 
 /** Puts a session into the page the way the app stores it, skipping the login form. */

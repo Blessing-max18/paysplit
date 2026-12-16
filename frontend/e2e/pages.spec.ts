@@ -110,3 +110,16 @@ test('signed-out visitors are sent to login', async ({ page }) => {
   await page.goto('/dashboard');
   await expect(page).toHaveURL(/\/login/);
 });
+
+test('a wrong password is reported on the form, not treated as an expired session', async ({ page }) => {
+  await page.goto('/login');
+  await page.getByLabel('Email').fill(user.email);
+  await page.getByLabel('Password').fill('WrongPassword123!');
+  await page.getByRole('button', { name: 'Confirm' }).click();
+
+  // A 401 here means "those credentials are wrong", so the page must stay put
+  // and say so rather than run the session-expiry path and reload.
+  await expect(page.getByText(/email or password/i)).toBeVisible();
+  await expect(page).toHaveURL(/\/login/);
+  await expect(page.getByLabel('Email')).toHaveValue(user.email);
+});

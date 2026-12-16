@@ -73,8 +73,11 @@ export function SendTestSalary({ userId, payIn }: { userId: string; payIn?: Elig
         <>
           <div className="flex items-end gap-2">
             <div className="flex-1">
-              <label className="block text-[13px] font-medium text-gray-700 mb-1.5">Amount (₦)</label>
+              <label htmlFor="test-salary-amount" className="block text-[13px] font-medium text-gray-700 mb-1.5">
+                Amount (₦)
+              </label>
               <input
+                id="test-salary-amount"
                 type="text"
                 inputMode="decimal"
                 value={amount}

@@ -87,6 +87,30 @@ async function waitForRotatedToken(
   return null;
 }
 
+/**
+ * Endpoints that take no session of their own. A 401 from one of these means
+ * the credentials supplied in the request are wrong — not that the stored
+ * session expired — so refreshing and signing the user out would be wrong:
+ * it would throw away a valid session and navigate away from the form that is
+ * trying to report the error.
+ */
+const UNAUTHENTICATED_PATHS = [
+  '/auth/signup',
+  '/auth/login',
+  '/auth/refresh',
+  '/auth/logout',
+  '/auth/verify-email',
+  '/auth/resend-verification',
+  '/auth/forgot-password',
+  '/auth/reset-password',
+];
+
+function needsNoSession(url?: string) {
+  if (!url) return false;
+  const path = url.split('?')[0].replace(API_BASE, '');
+  return UNAUTHENTICATED_PATHS.some((p) => path === p || path.endsWith(p));
+}
+
 let isRefreshing = false;
 let failedQueue: Array<{
   resolve: (token: string) => void;
@@ -114,7 +138,11 @@ api.interceptors.response.use(
   async (error: AxiosError) => {
     const originalRequest = error.config as InternalAxiosRequestConfig & { _retry?: boolean };
 
-    if (error.response?.status !== 401 || originalRequest._retry) {
+    if (
+      error.response?.status !== 401
+      || originalRequest._retry
+      || needsNoSession(originalRequest.url)
+    ) {
       return Promise.reject(error);
     }
 
