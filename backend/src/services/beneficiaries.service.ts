@@ -122,7 +122,7 @@ export class BeneficiariesService {
     const rules = await this.prisma.splitRule.count({ where: { beneficiaryId } });
     if (rules > 0) {
       throw new ConflictError(
-        `${rules} split rule${rules === 1 ? '' : 's'} send money to this recipient. `
+        `${rules} ${rules === 1 ? 'split rule sends' : 'split rules send'} money to this recipient. `
         + 'Delete or repoint them first.',
       );
     }
