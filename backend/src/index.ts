@@ -7,15 +7,25 @@ validateEnv(process.env as Record<string, unknown>);
 import { createContainer } from './container';
 import { createApp } from './app';
 import { errorHandler } from './middleware/error-handler';
+import { authenticate, requireAdmin } from './middleware/auth.middleware';
 import { JobsRunner } from './jobs';
+import { bootstrapAdmin } from './lib/bootstrap-admin';
 
 const container = createContainer();
 const app = createApp(container);
 
-app.get('/debug/test-email', async (_req, res) => {
-  const to = _req.query.to as string;
-  if (!to) return res.status(400).json({ error: 'Pass ?to=email@example.com' });
-  const port = _req.query.port ? Number(_req.query.port) : undefined;
+/**
+ * Sends a test email to the signed-in administrator, for checking mail from the
+ * deployment itself.
+ *
+ * It was open to anyone and took the destination from the query string, which
+ * made the live API a mail relay for whoever found it: enough requests and the
+ * sending quota is gone and the domain's reputation with it. It now needs an
+ * admin session and can only ever reach that admin's own mailbox.
+ */
+app.get('/debug/test-email', authenticate(container.env), requireAdmin, async (req, res) => {
+  const to = req.user!.email;
+  const port = req.query.port ? Number(req.query.port) : undefined;
   if (port) {
     const nodemailer = await import('nodemailer');
     const transporter = nodemailer.createTransport({
@@ -60,6 +70,9 @@ const PORT = container.env.PORT;
 app.listen(PORT, () => {
   console.log(`PaySplit API running on port ${PORT}`);
   new JobsRunner(container).start();
+  bootstrapAdmin(container.prisma, container.env).catch((err) => {
+    console.error(`Starting administrator not created: ${(err as Error).message}`);
+  });
 });
 
 export default app;

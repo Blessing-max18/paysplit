@@ -23,7 +23,7 @@ function equalSecrets(given: string, expected: string) {
   return a.length === b.length && timingSafeEqual(a, b);
 }
 
-const ARGON2_OPTS = {
+export const ARGON2_OPTS = {
   memoryCost: 16384,
   timeCost: 2,
   parallelism: 1,

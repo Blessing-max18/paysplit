@@ -105,6 +105,13 @@ export default function LoginPage() {
           Create One
         </Link>
       </p>
+
+      {/* The admin area had no way in but typing the URL. */}
+      <p className="text-center text-xs text-gray-400 mt-5 pt-5 border-t border-gray-100">
+        <Link href="/admin/login" className="hover:text-gray-600 transition-colors">
+          Administrator sign-in
+        </Link>
+      </p>
     </div>
   );
 }

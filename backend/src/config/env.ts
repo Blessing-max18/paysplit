@@ -39,6 +39,17 @@ const envSchema = z.object({
    */
   ADMIN_SETUP_KEY: z.string().default(''),
 
+  /**
+   * A starting administrator, created at boot when the database has none.
+   *
+   * Both must be set for anything to happen, and neither is ever written down
+   * here: a password committed to the repository is a password everyone who
+   * can read the repository has. Set them where the deployment keeps its other
+   * secrets, and change the password after the first sign-in.
+   */
+  ADMIN_EMAIL: z.string().default(''),
+  ADMIN_PASSWORD: z.string().default(''),
+
   KYC_MIN_FACE_MATCH: z.coerce.number().default(90),
   KYC_MIN_LIVENESS: z.coerce.number().default(80),
 
